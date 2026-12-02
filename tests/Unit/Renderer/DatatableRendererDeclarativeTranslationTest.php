@@ -124,6 +124,43 @@ final class DatatableRendererDeclarativeTranslationTest extends TestCase
         self::assertStringNotContainsString('This must not replace a literal', $html);
     }
 
+    public function test_it_renders_choice_labels_read_from_data_whatever_their_shape(): void
+    {
+        [$renderer] = $this->createRenderer('fr');
+        // PHP keeps 1.5, 007 and the empty label as strings, and turns 2026, 0 and -1 into integer keys.
+        $choices = ['2026' => '1', '0' => '2', '-1' => '3', '1.5' => '4', '007' => '5', '' => '6', 'Café & <b>' => '7'];
+
+        $definition = new DatatableDefinition('data-labels');
+        $definition
+            ->setTranslationDomain('datatable_test')
+            ->addColumn('e.section')
+            ->addFilter('section', 'e.section', type: FilterType::Choice, choices: $choices)
+            ->addAdvancedFilterField('section', 'e.section', type: FilterType::Choice, choices: $choices)
+        ;
+
+        $document = \Dom\HTMLDocument::createFromString(
+            $renderer->render($definition, ['searchBuilder' => true, 'filterLayout' => 'toolbar']),
+            \LIBXML_NOERROR,
+        );
+
+        $options = [];
+        foreach ($document->querySelectorAll('select[name="filters[section]"] option:not([value=""])') as $option) {
+            $options[$option->textContent] = $option->getAttribute('value');
+        }
+
+        // The DOM keeps the content of a template out of reach of a query.
+        $conditionTemplate = $document->querySelector('template[data-zhortein--datatable-bundle--datatable-target="searchBuilderConditionTemplate"]');
+        self::assertNotNull($conditionTemplate);
+        $field = \Dom\HTMLDocument::createFromString($conditionTemplate->innerHTML, \LIBXML_NOERROR)->querySelector('option[value="section"]');
+        self::assertNotNull($field);
+
+        self::assertSame($choices, $options);
+        self::assertSame(
+            array_map(static fn (int|string $label, string $value): array => [(string) $label, $value], array_keys($choices), $choices),
+            json_decode((string) $field->getAttribute('data-choices'), true, flags: \JSON_THROW_ON_ERROR),
+        );
+    }
+
     private function createTranslatedDefinition(): DatatableDefinition
     {
         $definition = new DatatableDefinition('translated-users');

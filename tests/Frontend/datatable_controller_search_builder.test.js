@@ -21,7 +21,7 @@ function createDatatableHtml() {
         >
             <div
                 data-${CONTROLLER_IDENTIFIER}-target="searchBuilder"
-                data-${CONTROLLER_IDENTIFIER}-operators-value='{"text":["eq","neq","contains"],"choice":["eq","neq","in"],"number":["eq","gt","between"],"boolean":["eq"]}'
+                data-${CONTROLLER_IDENTIFIER}-operators-value='{"text":["eq","neq","contains"],"choice":["eq","neq","in"],"enum":["eq","neq","in"],"number":["eq","gt","between"],"boolean":["eq"]}'
                 data-${CONTROLLER_IDENTIFIER}-operator-labels-value='{"eq":"Equals","neq":"Not Equals","contains":"Contains","in":"In","gt":"Greater than","between":"Between"}'
                 data-${CONTROLLER_IDENTIFIER}-i18n-value='{"select_operator":"Select operator","boolean_yes":"Yes","boolean_no":"No","between_from":"From","between_to":"To"}'
                 data-${CONTROLLER_IDENTIFIER}-input-class="theme-input"
@@ -47,6 +47,7 @@ function createDatatableHtml() {
                             <option value="">Select field</option>
                             <option value="email" data-type="text">Email</option>
                             <option value="status" data-type="choice" data-choices='{"Active":"active","Inactive":"inactive"}'>Status</option>
+                            <option value="stage" data-type="enum" data-choices='[["Draft","draft"],["Published","published"]]'>Stage</option>
                             <option value="age" data-type="number">Age</option>
                             <option value="enabled" data-type="boolean">Enabled</option>
                             <option value="name" data-type="text" data-allowed-operators='["eq","contains"]'>Name (restricted)</option>
@@ -303,6 +304,64 @@ describe('datatable_controller search builder interactions', () => {
         expect(valueContainer.querySelector('img')).toBeNull();
         expect(valueContainer.querySelector('option').textContent).toBe('<img src=x onerror="window.__themeXss = true">');
         expect(window.__themeXss).toBeUndefined();
+    });
+
+    it('lists the choices of a field in their order, numeric labels included', async () => {
+        document.body.innerHTML = createDatatableHtml();
+        application = startApplication();
+
+        const { element, controller } = await getController(application);
+        clickWithCurrentTarget(controller, 'addSearchBuilderCondition', getRootAddConditionButton(element));
+
+        const condition = element.querySelector('.zhortein-datatable__search-builder-condition');
+        const fieldSelect = condition.querySelector('select[data-action$="#onSearchBuilderFieldChange"]');
+        fieldSelect.querySelector('option[value="status"]').dataset.choices = JSON.stringify([
+            ['Restauration', '5'],
+            ['2026', '12'],
+            ['100', '4'],
+        ]);
+        fieldSelect.value = 'status';
+        controller.onSearchBuilderFieldChange({ target: fieldSelect });
+
+        const options = condition.querySelectorAll('.zhortein-datatable__search-builder-value-container option');
+        expect([...options].map((option) => [option.textContent, option.value])).toEqual([
+            ['Restauration', '5'],
+            ['2026', '12'],
+            ['100', '4'],
+        ]);
+    });
+
+    it('offers the cases of an enum field to choose from', async () => {
+        document.body.innerHTML = createDatatableHtml();
+        application = startApplication();
+
+        const { element, controller } = await getController(application);
+        clickWithCurrentTarget(controller, 'addSearchBuilderCondition', getRootAddConditionButton(element));
+
+        const condition = element.querySelector('.zhortein-datatable__search-builder-condition');
+        const fieldSelect = condition.querySelector('select[data-action$="#onSearchBuilderFieldChange"]');
+        fieldSelect.value = 'stage';
+        controller.onSearchBuilderFieldChange({ target: fieldSelect });
+
+        const options = condition.querySelectorAll('.zhortein-datatable__search-builder-value-container select option');
+        expect([...options].map((option) => option.value)).toEqual(['draft', 'published']);
+    });
+
+    it('words a boolean field with its choices when it has some', async () => {
+        document.body.innerHTML = createDatatableHtml();
+        application = startApplication();
+
+        const { element, controller } = await getController(application);
+        clickWithCurrentTarget(controller, 'addSearchBuilderCondition', getRootAddConditionButton(element));
+
+        const condition = element.querySelector('.zhortein-datatable__search-builder-condition');
+        const fieldSelect = condition.querySelector('select[data-action$="#onSearchBuilderFieldChange"]');
+        fieldSelect.querySelector('option[value="enabled"]').dataset.choices = JSON.stringify([['Active', '1'], ['Inactive', '0']]);
+        fieldSelect.value = 'enabled';
+        controller.onSearchBuilderFieldChange({ target: fieldSelect });
+
+        const options = condition.querySelectorAll('.zhortein-datatable__search-builder-value-container select option');
+        expect([...options].map((option) => [option.textContent, option.value])).toEqual([['Active', '1'], ['Inactive', '0']]);
     });
 
     it('serializes search builder payload in ajax request', async () => {
