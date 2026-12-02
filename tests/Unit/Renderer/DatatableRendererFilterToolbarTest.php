@@ -52,6 +52,21 @@ final class DatatableRendererFilterToolbarTest extends TestCase
         self::assertStringContainsString('<option value="0">No</option>', $html);
     }
 
+    public function test_it_words_a_boolean_filter_with_its_choices(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('enabled')
+            ->addFilter('enabled', 'enabled', type: FilterType::Boolean, choices: ['Active' => '1', 'Inactive' => '0'])
+        ;
+
+        $html = new DatatableRenderer($this->createTwigEnvironment())->render($definition);
+
+        self::assertStringContainsString('<option value="1">Active</option>', $html);
+        self::assertStringContainsString('<option value="0">Inactive</option>', $html);
+        self::assertStringNotContainsString('>Yes</option>', $html);
+    }
+
     public function test_it_renders_range_filters(): void
     {
         $renderer = new DatatableRenderer($this->createTwigEnvironment());

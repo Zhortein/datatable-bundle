@@ -61,8 +61,10 @@ Applies `LOWER(field) LIKE :value` (case-insensitive) in Doctrine.
 ### Choice / Enum / Boolean
 Choice and Enum render a `<select>`. Enum choices use backed values or pure
 case names and share translated labels with enum cells and exports. Explicit
-`choices` remain authoritative. Boolean renders a `<select>` with Yes/No.
-Doctrine applies equality for scalars or `IN` for arrays.
+`choices` remain authoritative. Boolean renders a `<select>` with Yes/No, or
+with its `choices` when it declares them, such as
+`['Active' => '1', 'Inactive' => '0']`, in the filters and in the Search
+Builder alike. Doctrine applies equality for scalars or `IN` for arrays.
 
 See [enum presentation](enum-presentation.md) for rich labels, badges and custom
 resolvers.
