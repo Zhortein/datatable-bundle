@@ -349,7 +349,7 @@ final class DatatableDefinition
     }
 
     /**
-     * @param array<string, string>               $choices
+     * @param array<int|string, string>           $choices
      * @param array<string, mixed>                $options
      * @param class-string<\UnitEnum>|null        $enumClass
      * @param array<int|string, EnumPresentation> $enumPresentations
@@ -709,7 +709,7 @@ final class DatatableDefinition
 
     /**
      * @param list<FilterOperator|ComparisonOperator> $allowedOperators
-     * @param array<string, string>                   $choices
+     * @param array<int|string, string>               $choices
      * @param class-string<\BackedEnum>|null          $enumClass
      * @param array<int|string, EnumPresentation>     $enumPresentations
      */

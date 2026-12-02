@@ -55,9 +55,9 @@ final class DeclarativeTranslationExtension extends AbstractExtension
     }
 
     /**
-     * @param array<string, string> $choices
+     * @param array<int|string, string> $choices
      *
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public function translateChoices(array $choices, ?string $translationDomain): array
     {
@@ -67,19 +67,20 @@ final class DeclarativeTranslationExtension extends AbstractExtension
 
         $translatedChoices = [];
 
+        // PHP stores a numeric label, such as a year, as an integer key.
         foreach ($choices as $label => $value) {
-            $translatedChoices[$this->translator->trans($label, [], $translationDomain)] = $value;
+            $translatedChoices[$this->translator->trans((string) $label, [], $translationDomain)] = $value;
         }
 
         return $translatedChoices;
     }
 
     /**
-     * @param array<string, string>               $choices
+     * @param array<int|string, string>           $choices
      * @param class-string<\UnitEnum>|null        $enumClass
      * @param array<int|string, EnumPresentation> $presentations
      *
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public function resolveEnumChoices(
         array $choices,

@@ -74,6 +74,13 @@ final class DeclarativeTranslationExtensionTest extends TestCase
         ], 'datatable'));
     }
 
+    public function test_it_translates_a_numeric_choice_label_that_php_stores_as_an_integer_key(): void
+    {
+        $extension = new DeclarativeTranslationExtension(new Translator('fr'));
+
+        self::assertSame(['2026' => '12'], $extension->translateChoices(['2026' => '12'], 'datatable'));
+    }
+
     public function test_it_resolves_enum_choices_with_rich_presentations(): void
     {
         $translator = new Translator('fr');
