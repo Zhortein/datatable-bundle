@@ -28,7 +28,7 @@ The bundle provides Bootstrap-first datatables driven by PHP definitions, render
 - Every non-trivial feature must include PHPUnit tests.
 - PHPStan must pass at maximum level.
 - PHP-CS-Fixer must pass with Symfony-oriented rules.
-- twigcs must pass when Twig templates are added.
+- Twig-CS-Fixer must pass when Twig templates are added.
 
 ## Legacy warning
 

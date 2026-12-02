@@ -2,17 +2,21 @@
 
 declare(strict_types=1);
 
-use FriendsOfTwig\Twigcs\Config\Config;
-use FriendsOfTwig\Twigcs\Finder\TemplateFinder;
-use FriendsOfTwig\Twigcs\Ruleset\Official;
+use TwigCsFixer\Config\Config;
+use TwigCsFixer\File\Finder;
+use TwigCsFixer\Ruleset\Ruleset;
+use TwigCsFixer\Standard\Twig;
 
-$finder = TemplateFinder::create()
+$finder = Finder::create()
     ->in(__DIR__ . '/templates')
+    ->in(__DIR__ . '/tools/smoke-test/external-theme/templates')
 ;
 
-return Config::create()
-    ->setName('zhortein/datatable-bundle')
-    ->setSeverity('warning')
-    ->setRuleset(Official::class)
-    ->setFinder($finder)
-    ;
+$ruleset = new Ruleset();
+$ruleset->addStandard(new Twig());
+
+$config = new Config('zhortein/datatable-bundle');
+$config->setRuleset($ruleset);
+$config->setFinder($finder);
+
+return $config;

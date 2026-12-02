@@ -410,6 +410,11 @@ final class ZhorteinDatatableBundle extends AbstractBundle
             return false;
         }
 
+        if (isset($bundlesMetadata['AssetMapperBundle'])) {
+            return true;
+        }
+
+        // Before Symfony 8.2, FrameworkBundle provided the AssetMapper configuration.
         $frameworkBundle = $bundlesMetadata['FrameworkBundle'] ?? null;
 
         if (!is_array($frameworkBundle)) {

@@ -52,6 +52,7 @@ zhortein_datatable:
         xlsx_current: 'XLSX current view'
         xlsx_full: 'XLSX full dataset'
         authorization_denied: 'You are not allowed to export this datatable.'
+        format_unavailable: 'This export format is not available.'
         limit_exceeded: 'This export exceeds the %limit%-row limit. Apply more filters or export the current page.'
         count_unavailable: 'This data provider cannot safely determine the export size. Implement ExportRowCountProviderInterface or use a supported provider.'
     bulk_actions:

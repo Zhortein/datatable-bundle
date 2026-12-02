@@ -99,6 +99,26 @@ If a developer accidentally allows an operator incompatible with the field type
 will not appear in the UI and the backend will reject any condition that uses
 it.
 
+### Offering the declared filters
+
+`addAdvancedFilterFieldsFromFilters()` offers every filter declared before the
+call as a field, with its name, field, label, choices and enum. A date or number
+range filter becomes a date or number field, which the range operators still
+compare. A filter on a pure enum is left out, since the Search Builder compares
+backed values, and a field already declared under the name of a filter is kept,
+with its own operators. Declare a filter after the call to keep it out of the Search
+Builder, such as a filter on a joined collection, whose condition would hold for
+a single row of it.
+
+```php
+$definition
+    ->addFilter('status', 'e.status', type: FilterType::Choice, choices: $statuses)
+    ->addFilter('orderedAt', 'e.orderedAt', type: FilterType::DateRange)
+    ->addAdvancedFilterFieldsFromFilters()
+    ->addFilter('product', 'line.product', type: FilterType::Choice, choices: $products)
+;
+```
+
 ## Supported Types and Operators
 
 ### Types

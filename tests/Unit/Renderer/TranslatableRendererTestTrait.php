@@ -11,10 +11,10 @@ use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
-use Zhortein\DatatableBundle\DateTime\DateTimeFormatterInterface;
 use Zhortein\DatatableBundle\DateTime\DefaultDateTimeFormatter;
 use Zhortein\DatatableBundle\Icon\CssClassIconRenderer;
 use Zhortein\DatatableBundle\Icon\IconResolver;
+use Zhortein\DatatableBundle\Twig\DateTimeTwigExtension;
 use Zhortein\DatatableBundle\Twig\DeclarativeTranslationExtension;
 use Zhortein\DatatableBundle\Twig\IconExtension;
 
@@ -78,9 +78,9 @@ trait TranslatableRendererTestTrait
 
     private function createDateTimeTestExtension(): AbstractExtension
     {
-        return new class(new DefaultDateTimeFormatter()) extends AbstractExtension {
+        return new class(new DateTimeTwigExtension(new DefaultDateTimeFormatter())) extends AbstractExtension {
             public function __construct(
-                private readonly DateTimeFormatterInterface $dateTimeFormatter,
+                private readonly DateTimeTwigExtension $dates,
             ) {
             }
 
@@ -90,13 +90,10 @@ trait TranslatableRendererTestTrait
             public function getFunctions(): array
             {
                 return [
-                    new TwigFunction('zhortein_datatable_datetime', $this->formatDateTime(...)),
+                    new TwigFunction('zhortein_datatable_datetime', $this->dates->formatDateTime(...)),
+                    new TwigFunction('zhortein_datatable_date', $this->dates->formatDate(...)),
+                    new TwigFunction('zhortein_datatable_time', $this->dates->formatTime(...)),
                 ];
-            }
-
-            public function formatDateTime(mixed $value): string
-            {
-                return $this->dateTimeFormatter->format($value);
             }
         };
     }

@@ -9,7 +9,15 @@
         {{ filter_label }}
     </label>
 
-{% if filter_type in ['choice', 'enum'] %}
+{% if filter_type in ['choice', 'enum', 'boolean'] %}
+        {% if filter_type == 'boolean' and filter.choices is empty %}
+            {% set choices = {
+                ('zhortein_datatable.boolean.yes'|trans({}, 'zhortein_datatable')): '1',
+                ('zhortein_datatable.boolean.no'|trans({}, 'zhortein_datatable')): '0',
+            } %}
+        {% else %}
+            {% set choices = zhortein_datatable_enum_choices(filter.choices, filter.enumClass, filter.enumPresentations, translation_domain) %}
+        {% endif %}
         <select
             id="{{ filter_id }}"
             name="filters[{{ filter.name }}]"
@@ -21,24 +29,9 @@
             {% endif %}
         >
             <option value="">{{ filter_placeholder }}</option>
-            {% for choice_label, choice_value in zhortein_datatable_enum_choices(filter.choices, filter.enumClass, filter.enumPresentations, translation_domain) %}
+            {% for choice_label, choice_value in choices %}
                 <option value="{{ choice_value }}"{% if value is not null and value == choice_value %} selected{% endif %}>{{ choice_label }}</option>
             {% endfor %}
-        </select>
-    {% elseif filter_type == 'boolean' %}
-        <select
-            id="{{ filter_id }}"
-            name="filters[{{ filter.name }}]"
-            class="form-select form-select-sm"
-            data-zhortein--datatable-bundle--datatable-filter-control="true"
-            data-action="change->zhortein--datatable-bundle--datatable#changeFilter"
-            {% if filter.required %}
-                required
-            {% endif %}
-        >
-            <option value="">{{ filter_placeholder }}</option>
-            <option value="1"{% if value is not null and value == '1' %} selected{% endif %}>{{ 'zhortein_datatable.boolean.yes'|trans({}, 'zhortein_datatable') }}</option>
-            <option value="0"{% if value is not null and value == '0' %} selected{% endif %}>{{ 'zhortein_datatable.boolean.no'|trans({}, 'zhortein_datatable') }}</option>
         </select>
     {% elseif filter_type == 'date' %}
         <input

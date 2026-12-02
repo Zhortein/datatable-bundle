@@ -1,6 +1,6 @@
 # —— 🛠️ Configuration ————————————————————————————————————————————————————————————————
 .DEFAULT_GOAL := help
-.PHONY: help build installdeps updatedeps composer csfixer cscheck phpstan test twigcs qa php frontenddeps frontendtest
+.PHONY: help build installdeps updatedeps composer csfixer cscheck phpstan test twigfixer twigcheck qa php frontenddeps frontendtest
 
 TOOLS_IMAGE ?= zhortein-datatable-tools:php84
 APP_DIR := /app
@@ -55,8 +55,11 @@ phpstan: build ## Run PHPStan
 test: build ## Run PHPUnit
 	$(DOCKER_RUN) composer test
 
-twigcs: build ## Run twigcs
-	$(DOCKER_RUN) composer twigcs
+twigfixer: build ## Run Twig-CS-Fixer and fix templates
+	$(DOCKER_RUN) composer twig:fix
+
+twigcheck: build ## Run Twig-CS-Fixer in check mode
+	$(DOCKER_RUN) composer twig:check
 
 qa: build ## Run all QA checks
 	$(DOCKER_RUN) composer qa

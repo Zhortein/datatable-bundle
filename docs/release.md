@@ -98,7 +98,7 @@ Every pull request targeting `main` runs the `Validate release candidate` CI job
 - changelog fragments remain unconsumed;
 - `CHANGELOG.md` has no non-empty section matching that version.
 
-The complete PHP 8.4/8.5, lowest/highest dependency matrix also runs on the pull request.
+The complete PHP 8.4/8.5/8.6, lowest/highest dependency matrix also runs on the pull request.
 
 Do not merge the promotion pull request while any required check is missing, skipped unexpectedly or failing.
 

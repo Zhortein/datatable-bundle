@@ -8,6 +8,39 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- Added `DatatableDefinition::addAdvancedFilterFieldsFromFilters()`, which offers the filters declared so far to the Search Builder, a range filter as a date or number field.
+- Added the wording of a boolean filter by its `choices`, such as Active and Inactive instead of Yes and No, in the filters and in the Search Builder.
+- Added `DatePartFormatterInterface`, which the default date formatter implements, and the `zhortein_datatable_date()` and `zhortein_datatable_time()` Twig functions. A replacement formatter that does not implement the interface shows a date or a time whole.
+
+### Changed
+
+- Doctrine `date` and `time` fields are now guessed as the `date` and `time` column types instead of `datetime`. A theme still receives them as `CellType::Datetime`, for its template and its cell class, so an existing theme needs no change.
+- Tested on PHP 8.6 and Symfony 8.2, which the CI matrix now covers.
+- Replaced twigcs, which no release installs on PHP 8.6, by Twig-CS-Fixer with the Twig coding standard. `composer twig:check` and `composer twig:fix` replace `composer twigcs`.
+
+### Fixed
+
+- Fixed an aggregate column typed as a date, a datetime or a time, such as the latest of dates, shown as the raw text SQL returns. The Doctrine provider reads it as a `DateTimeImmutable`.
+- Fixed the Stimulus controller missing from AssetMapper on Symfony 8.2, where the AssetMapper component ships its own bundle instead of FrameworkBundle configuring it, which made every page rendering the datatable controller fail.
+- Fixed a background CSV export reported as written when its file failed to close, which PHP 8.6 reports for a storage that refuses the data only then, such as NFS.
+- Fixed CSV exports prefixing an apostrophe to a negative number held as text, such as a Doctrine decimal, and leaving unprefixed a text starting with a tab or a carriage return.
+- Fixed Doctrine `date` and `time` columns shown as a date and time, such as a birth date at midnight or a time on January 1st, 1970. They show their date or their time alone, in cells, CSV and XLSX, without a timezone conversion that could move a date to the day before.
+- Fixed a date whose timezone is an offset, such as a PostgreSQL `timestamptz` aggregate, failing to render with the Intl extension.
+- Fixed an export in a format no writer supports, such as XLSX without `openspout/openspout`, failing with a server error. It answers 404 with a translated message.
+- Fixed a choice filter or an advanced filter field failing to render when a choice label is numeric, such as a year, which PHP stores as an integer key.
+- Fixed the Search Builder listing numeric choice labels first, and offering a text input instead of its cases for an enum field. `data-choices` now holds `[label, value]` pairs, and the controller still reads the former object a theme may render.
+- Fixed a sorted column's button whose accessible name did not hold its visible text (WCAG 2.5.3), which axe-core 4.14 reports. The sort priority badge now sits beside the button, whose name already tells the priority.
+- Fixed CSV and XLSX exports writing a value of an untyped column differently, or failing. An enum case is written as its presentation label, or its value when none is resolved, a duration as an ISO 8601 duration or a duration cell, and not a number or an infinity as text, without the warning PHP 8.6 raises for `NAN`.
+- Fixed XLSX exports showing dates and durations as raw serial numbers.
+
+### Security
+
+- XLSX exports write every text as a text cell. A text starting with `=`, such as a user's comment, became a formula that the spreadsheet ran (CWE-1236).
+
 ## [2.2.1] - 2026-11-04
 
 ### Added

@@ -2369,15 +2369,20 @@ export default class extends Controller {
             return;
         }
 
-        if (type === 'choice' && choicesJson) {
-            const choices = JSON.parse(choicesJson);
+        const choices = choicesJson ? JSON.parse(choicesJson) : [];
+        // A list of [label, value] pairs keeps its order, where an object puts its numeric labels first.
+        const entries = Array.isArray(choices) && choices.every(Array.isArray) ? choices : Object.entries(choices);
+        // A boolean field words its two states with its choices when it has some, and with Yes and No otherwise.
+        const offersChoices = type === 'boolean' ? entries.length > 0 : (type === 'choice' || type === 'enum') && Boolean(choicesJson);
+
+        if (offersChoices) {
             const isMultiple = operator === 'in' || operator === 'not_in';
             const select = this.createSearchBuilderElement('select', 'select');
             select.multiple = isMultiple;
             select.setAttribute('data-action', 'change->zhortein--datatable-bundle--datatable#refresh');
 
-            for (const [label, value] of Object.entries(choices)) {
-                select.append(this.createOption(String(value), label));
+            for (const [label, value] of entries) {
+                select.append(this.createOption(String(value), String(label)));
             }
 
             valueContainer.replaceChildren(select);

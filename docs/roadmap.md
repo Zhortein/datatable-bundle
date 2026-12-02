@@ -1557,6 +1557,14 @@ Delivered in `2.2.1`:
   asks for it;
 - the actions cell kept on a row offering no action.
 
+Delivered in `2.3.0`:
+
+- PHP 8.6 and Symfony 8.2 support;
+- the declared filters offered to the Search Builder, and boolean filters worded
+  by their choices;
+- Doctrine date and time columns shown as a date or a time alone;
+- export values written by their type, XLSX texts never run as formulas.
+
 Main outcome:
 
 ```text

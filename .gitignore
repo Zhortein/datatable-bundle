@@ -52,6 +52,7 @@
 /.web-server-pid
 
 .php-cs-fixer.cache
+.twig-cs-fixer.cache
 .phpunit.result.cache
 .cache
 /.cache/

@@ -251,9 +251,9 @@ HTTP runtime boundary.
 -   Encourage users to apply filters before performing a "full" export.
 -   Keep the number of exported columns to a minimum.
 -   Keep synchronous limits aligned with request timeouts, even though memory is bounded.
--   CSV string cells that could be interpreted as spreadsheet formulas are
-    neutralized with a leading apostrophe. Numeric negative values are
-    preserved as numbers.
+-   CSV text cells that a spreadsheet could run as a formula get a leading
+    apostrophe. A number keeps its sign, including a decimal held as text.
+    XLSX writes every text as a text cell, never as a formula.
 -   For long-running remote sources, enable [asynchronous export jobs](async-exports.md) and configure a persistent repository/result storage.
 
 ## Customization
@@ -333,6 +333,17 @@ Enum columns are resolved through the same locale-aware presentation contract
 as Twig cells and filters. CSV/XLSX receive only the final human-readable
 label; badge, color and icon markup never enters an export. See [enum
 presentation](enum-presentation.md).
+
+Both formats write a value by its type, whether the column declares one or not:
+
+| Value | CSV | XLSX |
+|---|---|---|
+| Enum case | its presentation label, or its value when none is resolved | the same |
+| `DateTimeInterface` | ISO 8601 (`2026-12-02T10:30:00+01:00`), `Y-m-d` in a `date` column, `H:i:s` in a `time` column | date cell, `yyyy-mm-dd hh:mm:ss`, `yyyy-mm-dd` or `hh:mm:ss` alike |
+| `DateInterval` | ISO 8601 duration (`P0Y0M1DT2H0M0S`) | duration cell, `[h]:mm:ss` |
+| Not a number, infinity | the text `NAN`, `INF` or `'-INF`, whose formula apostrophe the rule above adds | `NAN`, `INF` or `-INF`, as text |
+| Boolean | `1` or `0` | boolean cell |
+| Array or other object | JSON, or its string for a `Stringable` | the same, as text |
 
 See [Cell Context and Computed Values](cell-context.md) for the resolver
 contract and [the complete example](examples/computed-cell.md).

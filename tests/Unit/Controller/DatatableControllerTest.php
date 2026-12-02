@@ -259,6 +259,14 @@ final class DatatableControllerTest extends TestCase
         self::assertFalse($checker->context->isChildDatatable());
     }
 
+    public function test_export_in_a_format_no_writer_supports_is_not_found(): void
+    {
+        $response = $this->createController()->export(new Request(['mode' => 'full']), 'users', 'xlsx');
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('This export format is not available.', $response->getContent());
+    }
+
     public function test_export_error_is_translated_in_french(): void
     {
         $response = $this->createController(

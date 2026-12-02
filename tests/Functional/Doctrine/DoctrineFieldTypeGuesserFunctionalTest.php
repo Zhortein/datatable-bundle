@@ -57,6 +57,14 @@ final class DoctrineFieldTypeGuesserFunctionalTest extends FunctionalTestCase
         self::assertTrue($fieldType->isSortable());
     }
 
+    public function test_it_tells_a_date_and_a_time_from_a_datetime(): void
+    {
+        $guesser = $this->getGuesser();
+
+        self::assertSame('date', $guesser->guess(DoctrineUser::class, 'birthDate')->getCellType());
+        self::assertSame('time', $guesser->guess(DoctrineUser::class, 'availableFrom')->getCellType());
+    }
+
     public function test_it_guesses_backed_enum_field_type(): void
     {
         $fieldType = $this->getGuesser()->guess(DoctrineUser::class, 'status');

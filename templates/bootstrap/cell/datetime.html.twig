@@ -1,3 +1,10 @@
 {% if value is not empty %}
-    {{ zhortein_datatable_datetime(value) }}
+    {% set column_type = column.type|default('')|trim|lower %}
+    {% if column_type == 'date' %}
+        {{ zhortein_datatable_date(value) }}
+    {% elseif column_type == 'time' %}
+        {{ zhortein_datatable_time(value) }}
+    {% else %}
+        {{ zhortein_datatable_datetime(value) }}
+    {% endif %}
 {% endif %}

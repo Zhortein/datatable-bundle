@@ -13,7 +13,7 @@ use Zhortein\DatatableBundle\Filter\Expression\OperatorCompatibility;
 final readonly class AdvancedFilterFieldDefinition
 {
     /**
-     * @var array<string, string>
+     * @var array<int|string, string>
      */
     private array $resolvedChoices;
 
@@ -31,7 +31,7 @@ final readonly class AdvancedFilterFieldDefinition
 
     /**
      * @param list<FilterOperator|ComparisonOperator> $allowedOperators
-     * @param array<string, string>                   $choices
+     * @param array<int|string, string>               $choices
      * @param class-string<\BackedEnum>|null          $enumClass
      * @param array<int|string, EnumPresentation>     $enumPresentations
      */
@@ -101,7 +101,7 @@ final readonly class AdvancedFilterFieldDefinition
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public function getChoices(): array
     {

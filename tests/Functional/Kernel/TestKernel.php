@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zhortein\DatatableBundle\Tests\Functional\Kernel;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Doctrine\ORM\Configuration as OrmConfiguration;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
@@ -83,13 +84,14 @@ class TestKernel extends Kernel
             ],
             'orm' => [
                 'auto_mapping' => false,
+                // ORM 4.0 builds a schema through the DBAL schema editor only, which ORM 3.8 lets a project opt into.
+                ...(method_exists(OrmConfiguration::class, 'setUseSchemaEditorApi') ? ['use_schema_editor_api' => true] : []),
                 'mappings' => [
                     'ZhorteinDatatableBundleTests' => [
                         'is_bundle' => false,
                         'type' => 'attribute',
                         'dir' => $doctrineUserDirectory,
                         'prefix' => 'Zhortein\\DatatableBundle\\Tests\\Functional\\Fixtures\\Entity',
-                        'alias' => 'ZhorteinDatatableBundleTests',
                     ],
                 ],
             ],

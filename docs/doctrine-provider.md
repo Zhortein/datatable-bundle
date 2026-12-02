@@ -44,8 +44,9 @@ $definition->addColumn('e.username', label: 'Username');
 
 ### Metadata-based Guessing
 The bundle automatically detects Doctrine types (`string`, `numeric`,
-`boolean`, `datetime`, `array` and backed `enum`) and applies the matching cell
-templates and alignments.
+`boolean`, `date`, `datetime`, `time`, `array` and backed `enum`) and applies
+the matching cell templates and alignments. A `date` column shows its date
+alone and a `time` column its time alone.
 
 Enrichment runs when the datatable definition is created, before the same
 definition is consumed by initial Twig rendering, Ajax fragments, filters and
@@ -171,7 +172,7 @@ $definition->addAggregateColumn(
 
 An aggregate column sorts on its result like any column; pass `sortable: false` to keep its header fixed.
 
-It is numeric unless told otherwise: `template` shows it through a cell template, such as the one formatting the entity's own amounts, and `type` names what it holds, such as `datetime` for the latest of dates.
+It is numeric unless told otherwise: `template` shows it through a cell template, such as the one formatting the entity's own amounts, and `type` names what it holds, such as `datetime` for the latest of dates. An aggregate typed `date`, `datetime` or `time` is read as a `DateTimeImmutable`, which SQL returns as text.
 
 ```php
 $definition->addAggregateColumn(

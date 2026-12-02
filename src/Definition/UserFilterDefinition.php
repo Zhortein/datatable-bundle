@@ -10,7 +10,7 @@ use Zhortein\DatatableBundle\EnumPresentation\EnumPresentation;
 final readonly class UserFilterDefinition
 {
     /**
-     * @param array<string, string>               $choices
+     * @param array<int|string, string>           $choices
      * @param array<string, mixed>                $options
      * @param class-string<\UnitEnum>|null        $enumClass
      * @param array<int|string, EnumPresentation> $enumPresentations
@@ -62,7 +62,7 @@ final readonly class UserFilterDefinition
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public function getChoices(): array
     {

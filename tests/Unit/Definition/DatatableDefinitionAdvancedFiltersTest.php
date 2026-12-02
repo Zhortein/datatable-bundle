@@ -198,4 +198,66 @@ final class DatatableDefinitionAdvancedFiltersTest extends TestCase
         self::assertNotContains('is_null', $effectiveOperators);
         self::assertNotContains('is_not_null', $effectiveOperators);
     }
+
+    public function test_it_offers_the_filters_declared_so_far_as_fields_comparing_one_value(): void
+    {
+        $definition = new DatatableDefinition('orders');
+        $definition
+            ->addFilter('status', 'e.status', label: 'State', type: FilterType::Choice, choices: ['Open' => 'open'])
+            ->addFilter('paid', 'e.paid', label: 'Payment', type: FilterType::Boolean, choices: ['Paid' => '1', 'Unpaid' => '0'])
+            ->addFilter('orderedAt', 'e.orderedAt', label: 'Ordered', type: FilterType::DateRange)
+            ->addFilter('total', 'e.total', label: 'Total', type: FilterType::NumberRange)
+            ->addAdvancedFilterFieldsFromFilters()
+            ->addFilter('product', 'line.product', type: FilterType::Choice, choices: ['Ticket' => '1'])
+        ;
+
+        $fields = $definition->getAdvancedFilterFields();
+
+        self::assertSame(['status', 'paid', 'orderedAt', 'total'], array_keys($fields));
+        self::assertSame(
+            [FilterType::Choice, FilterType::Boolean, FilterType::Date, FilterType::Number],
+            array_values(array_map(static fn ($field): FilterType => $field->getType(), $fields)),
+        );
+        self::assertSame('e.paid', $fields['paid']->getField());
+        self::assertSame('Payment', $fields['paid']->getLabel());
+        self::assertSame(['Paid' => '1', 'Unpaid' => '0'], $fields['paid']->getChoices());
+    }
+
+    public function test_it_keeps_a_field_declared_before_under_the_name_of_a_filter(): void
+    {
+        $definition = new DatatableDefinition('orders');
+        $definition
+            ->addAdvancedFilterField('status', 'e.status', type: FilterType::Choice, allowedOperators: [ComparisonOperator::Equals])
+            ->addFilter('status', 'e.status', type: FilterType::Choice, choices: ['Open' => 'open'])
+            ->addAdvancedFilterFieldsFromFilters()
+        ;
+
+        self::assertSame([ComparisonOperator::Equals], $definition->getAdvancedFilterFields()['status']->getAllowedOperators());
+    }
+
+    public function test_it_offers_a_filter_on_a_backed_enum_and_leaves_out_one_on_a_pure_enum(): void
+    {
+        $definition = new DatatableDefinition('orders');
+        $definition
+            ->addFilter('stage', 'e.stage', enumClass: AdvancedFilterBackedStage::class)
+            ->addFilter('step', 'e.step', enumClass: AdvancedFilterPureStep::class)
+            ->addAdvancedFilterFieldsFromFilters()
+        ;
+
+        $fields = $definition->getAdvancedFilterFields();
+
+        self::assertSame(['stage'], array_keys($fields));
+        self::assertSame(FilterType::Enum, $fields['stage']->getType());
+        self::assertSame(AdvancedFilterBackedStage::class, $fields['stage']->getEnumClass());
+    }
+}
+
+enum AdvancedFilterBackedStage: string
+{
+    case Draft = 'draft';
+}
+
+enum AdvancedFilterPureStep
+{
+    case First;
 }

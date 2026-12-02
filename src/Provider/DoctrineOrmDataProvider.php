@@ -25,6 +25,7 @@ use Zhortein\DatatableBundle\Doctrine\DoctrineFieldMetadataResolver;
 use Zhortein\DatatableBundle\Doctrine\DoctrineFieldReferenceResolver;
 use Zhortein\DatatableBundle\Doctrine\DoctrineJoinApplier;
 use Zhortein\DatatableBundle\Doctrine\DoctrinePaginationApplier;
+use Zhortein\DatatableBundle\Enum\CellType;
 use Zhortein\DatatableBundle\Enum\FilterOperator;
 use Zhortein\DatatableBundle\Enum\FilterType;
 use Zhortein\DatatableBundle\Enum\SortDirection;
@@ -173,6 +174,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
              * @var list<array<string, mixed>> $rows
              */
             $rows = $batchQueryBuilder->getQuery()->getArrayResult();
+            $rows = $this->readAggregateDates($definition, $rows);
 
             if ([] === $rows) {
                 return;
@@ -281,7 +283,40 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         /** @var list<array<string, mixed>> $rows */
         $rows = $queryBuilder->getQuery()->getArrayResult();
 
-        return $rows;
+        return $this->readAggregateDates($definition, $rows);
+    }
+
+    /**
+     * Reads the aggregate of a column typed as a date, a datetime or a time as a date, which SQL returns as text.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function readAggregateDates(DatatableDefinition $definition, array $rows): array
+    {
+        $names = array_filter(
+            array_keys($definition->getAggregateColumns()),
+            static fn (string $name): bool => in_array(
+                CellType::fromNullableString($definition->getColumns()[$name]->getType()),
+                [CellType::Date, CellType::Datetime, CellType::Time],
+                true,
+            ),
+        );
+
+        if ([] === $names) {
+            return $rows;
+        }
+
+        return array_map(static function (array $row) use ($names): array {
+            foreach ($names as $name) {
+                if (is_string($row[$name] ?? null) && '' !== $row[$name]) {
+                    $row[$name] = new \DateTimeImmutable($row[$name]);
+                }
+            }
+
+            return $row;
+        }, $rows);
     }
 
     /**

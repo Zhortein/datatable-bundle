@@ -42,24 +42,25 @@
   },
   "require-dev": {
     "doctrine/dbal": "^4.5",
-    "doctrine/doctrine-bundle": "^3.2",
+    "doctrine/doctrine-bundle": "^3.4.2",
     "doctrine/orm": "^3.7 || ^4.0",
     "friendsofphp/php-cs-fixer": "^3.95",
-    "friendsoftwig/twigcs": "^6.0",
     "openspout/openspout": "^5.0",
     "phpstan/extension-installer": "^1.4",
     "phpstan/phpstan": "^2.0",
-    "phpstan/phpstan-doctrine": "^2.0",
+    "phpstan/phpstan-doctrine": "^2.0.12",
     "phpstan/phpstan-phpunit": "^2.0",
     "phpstan/phpstan-strict-rules": "^2.0",
     "phpstan/phpstan-symfony": "^2.0",
-    "phpunit/phpunit": "^12.0",
+    "phpunit/phpunit": "^13.4",
+    "symfony/asset-mapper": "^8.0",
     "symfony/doctrine-bridge": "^8.0",
     "symfony/event-dispatcher-contracts": "^3.6",
     "symfony/framework-bundle": "^8.0",
     "symfony/http-client": "^8.0",
     "symfony/translation-contracts": "^3.6",
-    "symfony/var-dumper": "^8.0"
+    "symfony/var-dumper": "^8.0",
+    "vincentlanglet/twig-cs-fixer": "^4.2"
   },
   "conflict": {
     "doctrine/orm": "<3.7"
@@ -90,13 +91,14 @@
     "phpstan": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=1G",
     "cs:check": "php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php",
     "cs:fix": "php-cs-fixer fix --diff --config=.php-cs-fixer.dist.php",
-    "twigcs": "twigcs templates tools/smoke-test/external-theme/templates --config=.twig-cs-fixer.php",
+    "twig:check": "twig-cs-fixer lint",
+    "twig:fix": "twig-cs-fixer fix",
     "changelog": "php tools/changelog/build-unreleased.php",
     "qa": [
       "@test",
       "@phpstan",
       "@cs:check",
-      "@twigcs"
+      "@twig:check"
     ]
   },
   "config": {

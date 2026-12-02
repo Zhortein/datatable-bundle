@@ -6,6 +6,7 @@ namespace Zhortein\DatatableBundle\Tests\Unit\Twig;
 
 use PHPUnit\Framework\TestCase;
 use Twig\Attribute\AsTwigFunction;
+use Zhortein\DatatableBundle\DateTime\DateTimeFormatterInterface;
 use Zhortein\DatatableBundle\DateTime\DefaultDateTimeFormatter;
 use Zhortein\DatatableBundle\Twig\DateTimeTwigExtension;
 
@@ -32,5 +33,18 @@ final class DateTimeTwigExtensionTest extends TestCase
         $formatted = $extension->formatDateTime(new \DateTimeImmutable('2026-05-09 14:30:00'));
 
         self::assertNotSame('', $formatted);
+    }
+
+    public function test_a_formatter_that_cannot_format_a_date_alone_formats_it_whole(): void
+    {
+        $extension = new DateTimeTwigExtension(new class implements DateTimeFormatterInterface {
+            public function format(mixed $value): string
+            {
+                return 'whole';
+            }
+        });
+
+        self::assertSame('whole', $extension->formatDate(new \DateTimeImmutable('2026-05-09')));
+        self::assertSame('whole', $extension->formatTime(new \DateTimeImmutable('14:30')));
     }
 }

@@ -125,7 +125,7 @@ job submission
 
 ## Test and quality architecture
 
-The project adheres to strict quality gates: PHPUnit, PHPStan (max level), PHP-CS-Fixer, and twigcs.
+The project adheres to strict quality gates: PHPUnit, PHPStan (max level), PHP-CS-Fixer, and Twig-CS-Fixer.
 
 ### Unit vs Functional tests
 

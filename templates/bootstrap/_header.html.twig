@@ -99,19 +99,20 @@
                                     {% if rendered_sort_icon is not empty %}{{ rendered_sort_icon }}{% else %}↕{% endif %}
                                 {% endif %}
                             </span>
-
-                            {% if is_current_sort %}
-                                <span
-                                    class="badge rounded-pill text-bg-secondary zhortein-datatable__sort-priority"
-                                    aria-hidden="true"
-                                    title="{{ 'zhortein_datatable.sort.priority'|trans({
-                                        '%priority%': sort_priority
-                                    }, 'zhortein_datatable') }}"
-                                >
-                                    {{ sort_priority }}
-                                </span>
-                            {% endif %}
                         </button>
+
+                        {# Outside the button, whose accessible name must hold its visible text, and already tells the priority. #}
+                        {% if is_current_sort %}
+                            <span
+                                class="badge rounded-pill text-bg-secondary zhortein-datatable__sort-priority"
+                                aria-hidden="true"
+                                title="{{ 'zhortein_datatable.sort.priority'|trans({
+                                    '%priority%': sort_priority
+                                }, 'zhortein_datatable') }}"
+                            >
+                                {{ sort_priority }}
+                            </span>
+                        {% endif %}
                     {% else %}
                         <span>{{ column_label }}</span>
                     {% endif %}

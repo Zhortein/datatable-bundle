@@ -13,6 +13,7 @@ use Zhortein\DatatableBundle\Contract\ExportWriterInterface;
 use Zhortein\DatatableBundle\Contract\StreamingExportWriterInterface;
 use Zhortein\DatatableBundle\Definition\ColumnDefinition;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
+use Zhortein\DatatableBundle\Enum\CellType;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
 use Zhortein\DatatableBundle\EnumPresentation\DefaultEnumPresentationResolver;
 use Zhortein\DatatableBundle\Exception\ExportException;
@@ -23,9 +24,9 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
 {
     public const string WRITER_NAME = 'csv';
 
-    private CellContextFactory $cellContextFactory;
+    private const string ISO_8601_DURATION = '%rP%yY%mM%dDT%hH%iM%sS';
 
-    private EnumPresentationResolverInterface $enumPresentationResolver;
+    private ExportValueNormalizer $valueNormalizer;
 
     public function __construct(
         private string $delimiter = ',',
@@ -49,8 +50,10 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
             throw new \InvalidArgumentException('The CSV escape character must be empty or exactly one character.');
         }
 
-        $this->cellContextFactory = $cellContextFactory ?? new CellContextFactory();
-        $this->enumPresentationResolver = $enumPresentationResolver ?? new DefaultEnumPresentationResolver();
+        $this->valueNormalizer = new ExportValueNormalizer(
+            $cellContextFactory ?? new CellContextFactory(),
+            $enumPresentationResolver ?? new DefaultEnumPresentationResolver(),
+        );
     }
 
     public function supports(ExportFormat $format): bool
@@ -183,7 +186,12 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
             throw $exception;
         }
 
-        fclose($handle);
+        // A storage that refuses the data only when the file closes, such as NFS, makes fclose() fail.
+        if (false === fclose($handle)) {
+            @unlink($temporaryFile);
+
+            throw new \RuntimeException('Unable to write the temporary CSV file.');
+        }
 
         return new ExportArtifact(
             path: $temporaryFile,
@@ -246,70 +254,47 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
         array $row,
         mixed $source,
     ): array {
-        $values = [];
-
-        foreach ($columns as $column) {
-            $value = $this->cellContextFactory
-                ->create($definition, $column, $row, $source)
-                ->getValue();
-
-            if ('enum' === $column->getType() || null !== $column->getEnumClass()) {
-                $presentation = $this->enumPresentationResolver->resolve(
-                    value: $value,
-                    enumClass: $column->getEnumClass(),
-                    presentations: $column->getEnumPresentations(),
-                    translationDomain: $definition->getTranslationDomain(),
-                );
-
-                if (null !== $presentation) {
-                    $values[] = $this->escapeSpreadsheetFormula($presentation->getLabel());
-
-                    continue;
-                }
-            }
-
-            $values[] = $this->normalizeValue($value);
-        }
-
-        return $values;
+        return array_map(
+            $this->toText(...),
+            $this->valueNormalizer->normalizeRow($definition, $columns, $row, $source),
+            $columns,
+        );
     }
 
-    private function normalizeValue(mixed $value): string
+    private function toText(\DateInterval|\DateTimeInterface|bool|float|int|string|null $value, ColumnDefinition $column): string
     {
-        if (null === $value) {
-            return '';
-        }
-
-        if ($value instanceof \DateTimeInterface) {
-            return $value->format(DATE_ATOM);
-        }
-
-        if (is_bool($value)) {
-            return $value ? '1' : '0';
-        }
-
-        if (is_string($value)) {
-            return $this->escapeSpreadsheetFormula($value);
-        }
-
-        if (is_scalar($value)) {
-            return (string) $value;
-        }
-
-        if ($value instanceof \Stringable) {
-            return $this->escapeSpreadsheetFormula((string) $value);
-        }
-
-        return json_encode($value, JSON_THROW_ON_ERROR);
+        return $this->neutralizeFormula(match (true) {
+            null === $value => '',
+            is_bool($value) => $value ? '1' : '0',
+            $value instanceof \DateTimeInterface => $value->format(self::dateTimeFormat($column)),
+            $value instanceof \DateInterval => $value->format(self::ISO_8601_DURATION),
+            default => (string) $value,
+        });
     }
 
-    private function escapeSpreadsheetFormula(string $value): string
+    /**
+     * The ISO 8601 form of a date, a time or both, as the column holds.
+     */
+    private static function dateTimeFormat(ColumnDefinition $column): string
     {
-        if (1 !== preg_match('/^[\x00-\x20]*[=+\-@]/', $value)) {
+        return match (CellType::fromNullableString($column->getType())) {
+            CellType::Date => 'Y-m-d',
+            CellType::Time => 'H:i:s',
+            default => \DATE_ATOM,
+        };
+    }
+
+    /**
+     * Prefixes an apostrophe to a text that a spreadsheet would run as a formula (CWE-1236).
+     */
+    private function neutralizeFormula(string $value): string
+    {
+        // A number, whatever its sign, is never run as a formula.
+        if (is_numeric($value) || 1 !== preg_match('/^(?:[\t\r]|[\x00-\x20]*[=+\-@])/', $value)) {
             return $value;
         }
 
-        return '\''.$value;
+        return "'".$value;
     }
 
     /**
