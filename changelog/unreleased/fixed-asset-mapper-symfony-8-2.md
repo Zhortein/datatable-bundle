@@ -1,0 +1,1 @@
+- Fixed the Stimulus controller missing from AssetMapper on Symfony 8.2, where the AssetMapper component ships its own bundle instead of FrameworkBundle configuring it, which made every page rendering the datatable controller fail.
