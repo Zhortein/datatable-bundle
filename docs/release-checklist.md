@@ -22,8 +22,8 @@ This is the go/no-go checklist for every stable or prerelease version of
 - [ ] `composer validate --strict` passes.
 - [ ] PHPStan passes at the configured maximum level.
 - [ ] PHP-CS-Fixer passes with the Symfony-oriented rules.
-- [ ] twigcs passes when Twig templates are affected.
-- [ ] The PHP 8.4/8.5 lowest/highest dependency matrix passes.
+- [ ] Twig-CS-Fixer passes when Twig templates are affected.
+- [ ] The PHP 8.4/8.5/8.6 lowest/highest dependency matrix passes.
 - [ ] Fresh Symfony 8 host smoke tests pass.
 
 ## 3. Documentation

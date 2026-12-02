@@ -21,6 +21,11 @@ parameters:
             identifier: class.notFound
             path: src/ZhorteinDatatableBundle.php
             reportUnmatched: false
+        # The test kernel detects the ORM's schema editor option, always present from ORM 3.8 and absent from ORM 3.7.
+        -
+            identifier: function.alreadyNarrowedType
+            path: tests/Functional/Kernel/TestKernel.php
+            reportUnmatched: false
 
     symfony:
         containerXmlPath: null

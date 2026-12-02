@@ -82,6 +82,7 @@ jobs:
         php-version:
           - '8.4'
           - '8.5'
+          - '8.6'
         dependency-version:
           - highest
           - lowest
@@ -127,11 +128,13 @@ jobs:
       - name: Run PHPStan
         run: composer phpstan
 
+      # PHP-CS-Fixer runs on the minimum PHP version, so that it never writes newer syntax.
       - name: Run PHP-CS-Fixer
+        if: matrix.php-version == '8.4'
         run: vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
 
-      - name: Run twigcs
-        run: vendor/bin/twigcs templates tools/smoke-test/external-theme/templates --config=.twig-cs-fixer.php
+      - name: Run Twig-CS-Fixer
+        run: vendor/bin/twig-cs-fixer lint
 
   release:
     name: Create GitHub release

@@ -56,16 +56,25 @@ Or:
 make csfixer
 ```
 
-## Run twigcs
+## Run Twig-CS-Fixer
+
+Check only:
 
 ```bash
-composer twigcs
+composer twig:check
+```
+
+Fix templates:
+
+```bash
+composer twig:fix
 ```
 
 Or:
 
 ```bash
-make twigcs
+make twigcheck
+make twigfixer
 ```
 
 ## Run all quality checks

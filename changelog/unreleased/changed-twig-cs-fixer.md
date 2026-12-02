@@ -1,0 +1,1 @@
+- Replaced twigcs, which no release installs on PHP 8.6, by Twig-CS-Fixer with the Twig coding standard. `composer twig:check` and `composer twig:fix` replace `composer twigcs`.

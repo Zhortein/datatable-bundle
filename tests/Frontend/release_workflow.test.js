@@ -26,7 +26,8 @@ describe('Release workflow', () => {
         expect(releaseWorkflow).toContain('needs: quality');
         expect(releaseWorkflow).toContain('Run PHPUnit');
         expect(releaseWorkflow).toContain('Run frontend tests');
-        expect(releaseWorkflow).toContain('tools/smoke-test/external-theme/templates');
+        expect(releaseWorkflow).toContain('vendor/bin/twig-cs-fixer lint');
+        expect(readFileSync(resolve(process.cwd(), '.twig-cs-fixer.php'), 'utf8')).toContain('tools/smoke-test/external-theme/templates');
         expect(releaseWorkflow).toContain('--prerelease');
         expect(releaseWorkflow).toContain('--verify-tag');
     });

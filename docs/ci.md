@@ -12,7 +12,7 @@ Every pull request must pass:
 - PHPUnit;
 - PHPStan at maximum level;
 - PHP-CS-Fixer in dry-run mode;
-- twigcs;
+- Twig-CS-Fixer in lint mode;
 - frontend tests;
 - installation and fragment rendering in a fresh Symfony application;
 - highest dependency set;
@@ -26,7 +26,7 @@ The bundle targets:
 PHP >= 8.4
 ```
 
-The CI currently tests PHP 8.4 and PHP 8.5.
+The CI currently tests PHP 8.4, 8.5 and 8.6.
 
 Future PHP versions can be added when they are available and stable in the project environment.
 
@@ -99,7 +99,7 @@ composer update --prefer-lowest or composer update
 PHPUnit
 PHPStan
 PHP-CS-Fixer
-twigcs
+Twig-CS-Fixer
 ```
 
 Using `composer update` in CI is intentional: it validates the dependency constraints rather than only validating the committed lock file.
@@ -148,18 +148,17 @@ The workflow should run:
 vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
 ```
 
-The fixer must not modify files in CI.
+The fixer must not modify files in CI. It runs on PHP 8.4 only, the minimum version, so that it never writes syntax newer than the bundle supports.
 
-## twigcs
+## Twig-CS-Fixer
 
 The workflow should run:
 
 ```bash
-vendor/bin/twigcs templates tools/smoke-test/external-theme/templates --config=.twig-cs-fixer.php
+vendor/bin/twig-cs-fixer lint
 ```
 
-The command validates both the maintained Bootstrap templates and the external
-theme package used by the 2.0 contract smoke test.
+`.twig-cs-fixer.php` applies the Twig coding standard to the maintained Bootstrap templates and to the external theme package used by the 2.0 contract smoke test.
 
 ## Required PHP extensions
 
@@ -335,7 +334,6 @@ Before merging:
 
 Potential future CI additions:
 
-- PHP 8.5 matrix when stable;
 - mutation testing;
 - Rector dry-run;
 - Composer outdated audit on schedule;
