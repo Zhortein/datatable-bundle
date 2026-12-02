@@ -1,1 +1,0 @@
-- Tested on PHP 8.6 and Symfony 8.2, which the CI matrix now covers.

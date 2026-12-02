@@ -1,1 +1,0 @@
-- Fixed a background CSV export reported as written when its file failed to close, which PHP 8.6 reports for a storage that refuses the data only then, such as NFS.

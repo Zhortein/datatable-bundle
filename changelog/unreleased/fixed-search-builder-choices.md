@@ -1,1 +1,0 @@
-- Fixed the Search Builder listing numeric choice labels first, and offering a text input instead of its cases for an enum field. `data-choices` now holds `[label, value]` pairs, and the controller still reads the former object a theme may render.

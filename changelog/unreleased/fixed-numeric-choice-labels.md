@@ -1,1 +1,0 @@
-- Fixed a choice filter or an advanced filter field failing to render when a choice label is numeric, such as a year, which PHP stores as an integer key.

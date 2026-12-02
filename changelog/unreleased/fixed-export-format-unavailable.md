@@ -1,1 +1,0 @@
-- Fixed an export in a format no writer supports, such as XLSX without `openspout/openspout`, failing with a server error. It answers 404 with a translated message.

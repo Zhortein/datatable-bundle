@@ -1,2 +1,0 @@
-- Fixed Doctrine `date` and `time` columns shown as a date and time, such as a birth date at midnight or a time on January 1st, 1970. They show their date or their time alone, in cells, CSV and XLSX, without a timezone conversion that could move a date to the day before.
-- Fixed a date whose timezone is an offset, such as a PostgreSQL `timestamptz` aggregate, failing to render with the Intl extension.

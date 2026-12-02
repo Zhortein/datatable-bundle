@@ -1,1 +1,0 @@
-- XLSX exports write every text as a text cell. A text starting with `=`, such as a user's comment, became a formula that the spreadsheet ran (CWE-1236).

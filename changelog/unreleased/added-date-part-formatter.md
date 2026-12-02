@@ -1,1 +1,0 @@
-- Added `DatePartFormatterInterface`, which the default date formatter implements, and the `zhortein_datatable_date()` and `zhortein_datatable_time()` Twig functions. A replacement formatter that does not implement the interface shows a date or a time whole.

@@ -1,1 +1,0 @@
-- Added the wording of a boolean filter by its `choices`, such as Active and Inactive instead of Yes and No, in the filters and in the Search Builder.
