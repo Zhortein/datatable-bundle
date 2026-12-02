@@ -100,8 +100,8 @@ test('builds an accessible multi-column sort with keyboard modifiers', async ({ 
     await refreshAfter(page, () => page.keyboard.press('Shift+Enter'));
 
     await expect(datatable.locator('tbody tr').first()).toContainText('alice@example.test');
-    await expect(enabledSort.locator('.zhortein-datatable__sort-priority')).toHaveText('1');
-    await expect(emailSort.locator('.zhortein-datatable__sort-priority')).toHaveText('2');
+    await expect(enabledSort.locator('xpath=ancestor::th').locator('.zhortein-datatable__sort-priority')).toHaveText('1');
+    await expect(emailSort.locator('xpath=ancestor::th').locator('.zhortein-datatable__sort-priority')).toHaveText('2');
     await expect(enabledSort.locator('xpath=ancestor::th')).toHaveAttribute('aria-sort', 'descending');
     await expect(emailSort.locator('xpath=ancestor::th')).not.toHaveAttribute('aria-sort');
     await expect(emailSort).toHaveAccessibleName(/priority 2 of 2/);

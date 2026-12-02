@@ -1,0 +1,1 @@
+- Fixed a sorted column's button whose accessible name did not hold its visible text (WCAG 2.5.3), which axe-core 4.14 reports. The sort priority badge now sits beside the button, whose name already tells the priority.
