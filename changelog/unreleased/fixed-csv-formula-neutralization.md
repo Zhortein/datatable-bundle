@@ -1,0 +1,1 @@
+- Fixed CSV exports prefixing an apostrophe to a negative number held as text, such as a Doctrine decimal, and leaving unprefixed a text starting with a tab or a carriage return.

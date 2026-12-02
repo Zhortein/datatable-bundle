@@ -422,6 +422,109 @@ final class XlsxExportWriterTest extends TestCase
             $registry->resolve(ExportFormat::Xlsx),
         );
     }
+
+    public function test_it_writes_a_text_that_looks_like_a_formula_as_text(): void
+    {
+        $formula = '=HYPERLINK("https://example.test","x")';
+        $definition = new DatatableDefinition('users');
+        $definition->addColumn('e.comment', label: 'Comment');
+
+        $content = (string) new XlsxExportWriter()->write(
+            request: new DatatableExportRequest('users', format: ExportFormat::Xlsx),
+            definition: $definition,
+            result: new DatatableResult(rows: [['e_comment' => $formula]], totalItems: 1),
+        )->getContent();
+
+        self::assertStringNotContainsString('<f>', $this->readXlsxPart($content, 'xl/worksheets/sheet1.xml'));
+        self::assertSame([['Comment'], [$formula]], $this->readXlsxRows($content));
+    }
+
+    public function test_it_shares_one_style_between_the_dates_of_every_row(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition->addColumn('e.birthDate', type: 'date');
+        $styleCount = function (int $rows) use ($definition): string {
+            $content = (string) new XlsxExportWriter()->write(
+                request: new DatatableExportRequest('users', format: ExportFormat::Xlsx),
+                definition: $definition,
+                result: new DatatableResult(
+                    rows: array_fill(0, $rows, ['e_birthDate' => new \DateTimeImmutable('2026-05-09')]),
+                    totalItems: $rows,
+                ),
+            )->getContent();
+            preg_match('/<cellXfs count="(\d+)"/', $this->readXlsxPart($content, 'xl/styles.xml'), $match);
+
+            return $match[1] ?? '';
+        };
+
+        self::assertSame($styleCount(1), $styleCount(5));
+    }
+
+    public function test_it_shows_dates_and_durations_as_such(): void
+    {
+        $at = new \DateTimeImmutable('2026-12-02 10:30:00');
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.at', type: 'datetime')
+            ->addColumn('e.duration')
+        ;
+
+        $response = new XlsxExportWriter()->write(
+            request: new DatatableExportRequest('users', format: ExportFormat::Xlsx),
+            definition: $definition,
+            result: new DatatableResult(
+                rows: [['e_at' => $at, 'e_duration' => new \DateInterval('PT1H30M')]],
+                totalItems: 1,
+            ),
+        );
+
+        [$readAt, $readDuration] = $this->readXlsxRows((string) $response->getContent())[1];
+
+        self::assertEquals($at, $readAt);
+        self::assertInstanceOf(\DateInterval::class, $readDuration);
+        self::assertSame('01:30', $readDuration->format('%H:%I'));
+    }
+
+    public function test_it_shows_a_date_column_without_its_time_and_a_time_column_without_its_date(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.birthDate', type: 'date')
+            ->addColumn('e.availableFrom', type: 'time')
+        ;
+
+        $content = (string) new XlsxExportWriter()->write(
+            request: new DatatableExportRequest('users', format: ExportFormat::Xlsx),
+            definition: $definition,
+            result: new DatatableResult(
+                rows: [['e_birthDate' => new \DateTimeImmutable('2026-05-09'), 'e_availableFrom' => new \DateTimeImmutable('1970-01-01 14:30')]],
+                totalItems: 1,
+            ),
+        )->getContent();
+
+        $styles = $this->readXlsxPart($content, 'xl/styles.xml');
+
+        self::assertStringContainsString('formatCode="yyyy-mm-dd"', $styles);
+        self::assertStringContainsString('formatCode="hh:mm:ss"', $styles);
+        self::assertStringNotContainsString('formatCode="yyyy-mm-dd hh:mm:ss"', $styles);
+    }
+
+    private function readXlsxPart(string $content, string $part): string
+    {
+        $temporaryFile = tempnam(sys_get_temp_dir(), 'zhortein_datatable_xlsx_test_');
+        self::assertIsString($temporaryFile);
+        file_put_contents($temporaryFile, $content);
+
+        $archive = new \ZipArchive();
+        $archive->open($temporaryFile);
+        $xml = $archive->getFromName($part);
+        $archive->close();
+        @unlink($temporaryFile);
+
+        self::assertIsString($xml);
+
+        return $xml;
+    }
 }
 
 enum XlsxExportStatus: string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zhortein\DatatableBundle\Tests\Unit\Export;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -13,6 +14,7 @@ use Zhortein\DatatableBundle\Cell\CellContext;
 use Zhortein\DatatableBundle\Cell\CellContextFactory;
 use Zhortein\DatatableBundle\Cell\CellValueResolverRegistry;
 use Zhortein\DatatableBundle\Contract\CellValueResolverInterface;
+use Zhortein\DatatableBundle\Contract\EnumPresentationResolverInterface;
 use Zhortein\DatatableBundle\Contract\ExportCancellationInterface;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
@@ -175,7 +177,9 @@ final class CsvExportWriterTest extends TestCase
         $definition = new DatatableDefinition('users');
         $definition
             ->addColumn('e.formula', label: 'Formula')
+            ->addColumn('e.leadingTab', label: 'Leading tab')
             ->addColumn('e.negativeNumber', label: 'Negative number')
+            ->addColumn('e.negativeDecimal', label: 'Negative decimal')
         ;
 
         $response = new CsvExportWriter()->write(
@@ -184,7 +188,10 @@ final class CsvExportWriterTest extends TestCase
             result: new DatatableResult(
                 rows: [[
                     'e_formula' => " \t=HYPERLINK(\"https://example.test\")",
+                    'e_leadingTab' => "\tcmd",
                     'e_negativeNumber' => -42,
+                    // Doctrine reads a decimal column as a string.
+                    'e_negativeDecimal' => '-12.50',
                 ]],
                 totalItems: 1,
             ),
@@ -193,7 +200,84 @@ final class CsvExportWriterTest extends TestCase
         $content = (string) $response->getContent();
 
         self::assertStringContainsString("' \t=HYPERLINK", $content);
-        self::assertStringContainsString(',-42', $content);
+        self::assertStringContainsString("'\tcmd", $content);
+        self::assertStringEndsWith(",-42,-12.50\n", $content);
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function untypedValues(): iterable
+    {
+        yield 'backed enum' => [ExportStatus::Active, 'Active'];
+        yield 'pure enum' => [ExportStage::Draft, 'Draft'];
+        yield 'duration' => [new \DateInterval('P1DT2H'), 'P0Y0M1DT2H0M0S'];
+        yield 'not a number' => [\NAN, 'NAN'];
+        yield 'negative infinity' => [-\INF, "'-INF"];
+        yield 'object' => [(object) ['total' => 3], '"{""total"":3}"'];
+    }
+
+    #[DataProvider('untypedValues')]
+    public function test_it_exports_a_value_of_an_untyped_column_by_its_meaning(mixed $value, string $expected): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition->addColumn('e.value', label: 'Value');
+
+        $response = new CsvExportWriter()->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(rows: [['e_value' => $value]], totalItems: 1),
+        );
+
+        self::assertSame("Value\n$expected\n", $response->getContent());
+    }
+
+    public function test_it_writes_an_enum_case_by_its_value_when_the_resolver_presents_none(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.status', label: 'Status')
+            ->addColumn('e.stage', label: 'Stage')
+        ;
+        $writer = new CsvExportWriter(enumPresentationResolver: new class implements EnumPresentationResolverInterface {
+            public function resolve(mixed $value, ?string $enumClass = null, array $presentations = [], ?string $translationDomain = null): ?EnumPresentation
+            {
+                return null;
+            }
+
+            public function resolveChoices(string $enumClass, array $presentations = [], ?string $translationDomain = null): array
+            {
+                return [];
+            }
+        });
+
+        $response = $writer->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(rows: [['e_status' => ExportStatus::Active, 'e_stage' => ExportStage::Draft]], totalItems: 1),
+        );
+
+        self::assertSame("Status,Stage\nactive,Draft\n", $response->getContent());
+    }
+
+    public function test_it_writes_a_date_column_without_its_time_and_a_time_column_without_its_date(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.birthDate', label: 'Birth date', type: 'date')
+            ->addColumn('e.availableFrom', label: 'Available from', type: 'time')
+        ;
+
+        $response = new CsvExportWriter()->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(
+                rows: [['e_birthDate' => new \DateTimeImmutable('2026-05-09'), 'e_availableFrom' => new \DateTimeImmutable('1970-01-01 14:30')]],
+                totalItems: 1,
+            ),
+        );
+
+        self::assertSame("\"Birth date\",\"Available from\"\n2026-05-09,14:30:00\n", $response->getContent());
     }
 
     public function test_it_writes_csv_response(): void
@@ -551,6 +635,11 @@ final class CsvExportWriterTest extends TestCase
 enum ExportStatus: string
 {
     case Active = 'active';
+}
+
+enum ExportStage
+{
+    case Draft;
 }
 
 final class CancelAfterChecks implements ExportCancellationInterface

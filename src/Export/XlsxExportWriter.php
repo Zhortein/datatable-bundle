@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Zhortein\DatatableBundle\Export;
 
 use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -16,6 +18,7 @@ use Zhortein\DatatableBundle\Contract\ExportWriterInterface;
 use Zhortein\DatatableBundle\Contract\StreamingExportWriterInterface;
 use Zhortein\DatatableBundle\Definition\ColumnDefinition;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
+use Zhortein\DatatableBundle\Enum\CellType;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
 use Zhortein\DatatableBundle\EnumPresentation\DefaultEnumPresentationResolver;
 use Zhortein\DatatableBundle\Exception\ExportException;
@@ -26,9 +29,9 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 {
     public const string WRITER_NAME = 'xlsx';
 
-    private CellContextFactory $cellContextFactory;
+    private const string DURATION_FORMAT = '[h]:mm:ss';
 
-    private EnumPresentationResolverInterface $enumPresentationResolver;
+    private ExportValueNormalizer $valueNormalizer;
 
     public function __construct(
         private ExportableColumnResolver $columnResolver = new ExportableColumnResolver(),
@@ -36,8 +39,10 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
         private ExportColumnLabelResolver $columnLabelResolver = new ExportColumnLabelResolver(),
         ?EnumPresentationResolverInterface $enumPresentationResolver = null,
     ) {
-        $this->cellContextFactory = $cellContextFactory ?? new CellContextFactory();
-        $this->enumPresentationResolver = $enumPresentationResolver ?? new DefaultEnumPresentationResolver();
+        $this->valueNormalizer = new ExportValueNormalizer(
+            $cellContextFactory ?? new CellContextFactory(),
+            $enumPresentationResolver ?? new DefaultEnumPresentationResolver(),
+        );
     }
 
     public function supports(ExportFormat $format): bool
@@ -66,21 +71,15 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 
             $columns = $this->columnResolver->resolve($request, $definition);
 
-            $writer->addRow(Row::fromValues(array_map(
-                fn (ColumnDefinition $column): string => $this->columnLabelResolver->resolve($definition, $column),
-                $columns,
-            )));
+            $writer->addRow($this->headerRow($definition, $columns));
 
             foreach ($result->getRows() as $rowIndex => $row) {
-                $writer->addRow(new Row(array_map(
-                    static fn (mixed $value): Cell => Cell::fromValue($value),
-                    $this->normalizeRow(
-                        definition: $definition,
-                        columns: $columns,
-                        row: $row,
-                        source: $result->getSource($rowIndex),
-                    ),
-                )));
+                $writer->addRow($this->row($this->valueNormalizer->normalizeRow(
+                    definition: $definition,
+                    columns: $columns,
+                    row: $row,
+                    source: $result->getSource($rowIndex),
+                ), $columns));
             }
 
             $writer->close();
@@ -140,25 +139,19 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 
                     $columns = $this->columnResolver->resolve($request, $definition);
 
-                    $writer->addRow(Row::fromValues(array_map(
-                        fn (ColumnDefinition $column): string => $this->columnLabelResolver->resolve($definition, $column),
-                        $columns,
-                    )));
+                    $writer->addRow($this->headerRow($definition, $columns));
 
                     foreach ($rows as $row) {
                         if ($context->isCancelled()) {
                             break;
                         }
 
-                        $writer->addRow(new Row(array_map(
-                            static fn (mixed $value): Cell => Cell::fromValue($value),
-                            $this->normalizeRow(
-                                definition: $definition,
-                                columns: $columns,
-                                row: $row->getValues(),
-                                source: $row->getSource(),
-                            ),
-                        )));
+                        $writer->addRow($this->row($this->valueNormalizer->normalizeRow(
+                            definition: $definition,
+                            columns: $columns,
+                            row: $row->getValues(),
+                            source: $row->getSource(),
+                        ), $columns));
                     }
 
                     $writer->close();
@@ -233,25 +226,19 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 
             $columns = $this->columnResolver->resolve($request, $definition);
 
-            $writer->addRow(Row::fromValues(array_map(
-                fn (ColumnDefinition $column): string => $this->columnLabelResolver->resolve($definition, $column),
-                $columns,
-            )));
+            $writer->addRow($this->headerRow($definition, $columns));
 
             foreach ($rows as $row) {
                 if ($context->isCancelled()) {
                     throw new ExportException('The background XLSX export was cancelled.');
                 }
 
-                $writer->addRow(new Row(array_map(
-                    static fn (mixed $value): Cell => Cell::fromValue($value),
-                    $this->normalizeRow(
-                        definition: $definition,
-                        columns: $columns,
-                        row: $row->getValues(),
-                        source: $row->getSource(),
-                    ),
-                )));
+                $writer->addRow($this->row($this->valueNormalizer->normalizeRow(
+                    definition: $definition,
+                    columns: $columns,
+                    row: $row->getValues(),
+                    source: $row->getSource(),
+                ), $columns));
             }
 
             $writer->close();
@@ -279,70 +266,59 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 
     /**
      * @param list<ColumnDefinition> $columns
-     * @param array<string, mixed>   $row
-     *
-     * @return list<\DateInterval|\DateTimeInterface|bool|float|int|string|null>
      */
-    private function normalizeRow(
-        DatatableDefinition $definition,
-        array $columns,
-        array $row,
-        mixed $source,
-    ): array {
-        $values = [];
-
-        foreach ($columns as $column) {
-            $value = $this->cellContextFactory
-                ->create($definition, $column, $row, $source)
-                ->getValue();
-
-            if ('enum' === $column->getType() || null !== $column->getEnumClass()) {
-                $presentation = $this->enumPresentationResolver->resolve(
-                    value: $value,
-                    enumClass: $column->getEnumClass(),
-                    presentations: $column->getEnumPresentations(),
-                    translationDomain: $definition->getTranslationDomain(),
-                );
-
-                if (null !== $presentation) {
-                    $values[] = $presentation->getLabel();
-
-                    continue;
-                }
-            }
-
-            $values[] = $this->normalizeValue($value);
-        }
-
-        return $values;
+    private function headerRow(DatatableDefinition $definition, array $columns): Row
+    {
+        return new Row(array_map(
+            fn (ColumnDefinition $column): Cell => new StringCell($this->columnLabelResolver->resolve($definition, $column)),
+            $columns,
+        ));
     }
 
-    private function normalizeValue(mixed $value): \DateInterval|\DateTimeInterface|bool|float|int|string|null
+    /**
+     * @param list<\DateInterval|\DateTimeInterface|bool|float|int|string|null> $values
+     * @param list<ColumnDefinition>                                            $columns
+     */
+    private function row(array $values, array $columns): Row
     {
-        if (null === $value) {
-            return null;
-        }
+        return new Row(array_map($this->cell(...), $values, $columns));
+    }
 
-        if ($value instanceof \DateTimeInterface) {
-            return $value;
-        }
+    private function cell(\DateInterval|\DateTimeInterface|bool|float|int|string|null $value, ColumnDefinition $column): Cell
+    {
+        return match (true) {
+            // OpenSpout would write a text starting with "=" as a formula.
+            is_string($value) && '' !== $value => new StringCell($value),
+            $value instanceof \DateTimeInterface => Cell::fromValue($value, self::style(self::dateTimeFormat($column))),
+            $value instanceof \DateInterval => Cell::fromValue($value, self::style(self::DURATION_FORMAT)),
+            default => Cell::fromValue($value),
+        };
+    }
 
-        if (is_bool($value)) {
-            return $value;
-        }
+    /**
+     * The number format showing a date, a time or both, as the column holds.
+     *
+     * @return non-empty-string
+     */
+    private static function dateTimeFormat(ColumnDefinition $column): string
+    {
+        return match (CellType::fromNullableString($column->getType())) {
+            CellType::Date => 'yyyy-mm-dd',
+            CellType::Time => 'hh:mm:ss',
+            default => 'yyyy-mm-dd hh:mm:ss',
+        };
+    }
 
-        if (is_int($value) || is_float($value) || is_string($value)) {
-            return $value;
-        }
+    /**
+     * The one style of a number format, since OpenSpout writes each style object it meets into the file.
+     *
+     * @param non-empty-string $format
+     */
+    private static function style(string $format): Style
+    {
+        /** @var array<string, Style> $styles */
+        static $styles = [];
 
-        if ($value instanceof \Stringable) {
-            return (string) $value;
-        }
-
-        if (is_array($value)) {
-            return json_encode($value, JSON_THROW_ON_ERROR);
-        }
-
-        return get_debug_type($value);
+        return $styles[$format] ??= new Style(format: $format);
     }
 }

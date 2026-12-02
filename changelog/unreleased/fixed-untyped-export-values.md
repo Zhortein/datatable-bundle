@@ -1,0 +1,2 @@
+- Fixed CSV and XLSX exports writing a value of an untyped column differently, or failing. An enum case is written as its presentation label, or its value when none is resolved, a duration as an ISO 8601 duration or a duration cell, and not a number or an infinity as text, without the warning PHP 8.6 raises for `NAN`.
+- Fixed XLSX exports showing dates and durations as raw serial numbers.
