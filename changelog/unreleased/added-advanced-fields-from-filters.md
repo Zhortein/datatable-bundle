@@ -1,0 +1,1 @@
+- Added `DatatableDefinition::addAdvancedFilterFieldsFromFilters()`, which offers the filters declared so far to the Search Builder, a range filter as a date or number field.

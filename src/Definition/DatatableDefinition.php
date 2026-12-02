@@ -744,6 +744,42 @@ final class DatatableDefinition
     }
 
     /**
+     * Offers the filters declared so far to the Search Builder, a range filter as the type of the values it bounds,
+     * and keeps a field declared before under the name of a filter.
+     */
+    public function addAdvancedFilterFieldsFromFilters(): self
+    {
+        foreach ($this->filters as $filter) {
+            $enumClass = $filter->getEnumClass();
+
+            if (isset($this->advancedFilterFields[$filter->getName()])) {
+                continue;
+            }
+
+            // The Search Builder compares the backed value of a case, which a pure enum has not.
+            if (null !== $enumClass && !is_subclass_of($enumClass, \BackedEnum::class)) {
+                continue;
+            }
+
+            $this->addAdvancedFilterField(
+                name: $filter->getName(),
+                field: $filter->getField(),
+                label: $filter->getLabel(),
+                type: match ($filter->getType()) {
+                    FilterType::DateRange => FilterType::Date,
+                    FilterType::NumberRange => FilterType::Number,
+                    default => $filter->getType(),
+                },
+                choices: $filter->getChoices(),
+                enumClass: $enumClass,
+                enumPresentations: $filter->getEnumPresentations(),
+            );
+        }
+
+        return $this;
+    }
+
+    /**
      * @return array<string, AdvancedFilterFieldDefinition>
      */
     public function getAdvancedFilterFields(): array
