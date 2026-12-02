@@ -27,6 +27,12 @@ class DoctrineUser
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $birthDate = null;
+
+    #[ORM\Column(type: 'time_immutable', nullable: true)]
+    private ?\DateTimeImmutable $availableFrom = null;
+
     #[ORM\Column(type: 'string', enumType: DoctrineUserStatus::class)]
     private DoctrineUserStatus $status;
 

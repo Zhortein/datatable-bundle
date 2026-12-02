@@ -1397,7 +1397,7 @@ final readonly class DatatableRenderer
         }
 
         return $this->resolvedTheme
-            ->getDefaultCellClassName(CellType::fromNullableString($column->getType()))
+            ->getDefaultCellClassName(CellType::fromNullableString($column->getType())->presentedAs())
         ;
     }
 

@@ -60,7 +60,7 @@ The bundle automatically selects a template based on the column type.
 | `string` | `cell/string.html.twig` | `text-start` |
 | `numeric` | `cell/numeric.html.twig` | `text-end` |
 | `boolean` | `cell/boolean.html.twig` | `text-center` |
-| `datetime` | `cell/datetime.html.twig` | `text-start` |
+| `datetime`, `date`, `time` | `cell/datetime.html.twig`, which formats a `date` column through `zhortein_datatable_date()` and a `time` column through `zhortein_datatable_time()` | `text-start` |
 | `array` | `cell/array.html.twig` | `text-start` |
 | `enum` | `cell/enum.html.twig` | `text-center` |
 | `default` | `cell/default.html.twig` | `text-start` |

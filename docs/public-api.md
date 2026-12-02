@@ -92,6 +92,7 @@ Applications may implement or decorate these contracts:
 - `Contract\ThemeInterface` (2.0);
 - `Contract\DatatablePreferenceIdentityResolverInterface`;
 - `DateTime\DateTimeFormatterInterface`;
+- `DateTime\DatePartFormatterInterface` (2.3);
 - `Action\ActionVisibilityCheckerInterface`;
 - `Preference\DatatablePreferenceProviderInterface`;
 - `Preference\ScopedDatatablePreferenceProviderInterface`;
@@ -255,7 +256,7 @@ The following names are stable in 1.x:
 | Routes | `zhortein_datatable_fragments`, `zhortein_datatable_child`, `zhortein_datatable_export` |
 | Background export routes | `zhortein_datatable_export_job_submit`, `zhortein_datatable_export_job_status`, `zhortein_datatable_export_job_download` |
 | Named-view routes | `zhortein_datatable_views_list`, `zhortein_datatable_views_create`, `zhortein_datatable_views_load`, `zhortein_datatable_views_mutate`, `zhortein_datatable_views_delete` |
-| Twig | `zhortein_datatable()`, `zhortein_datatable_translate()`, `zhortein_datatable_enum_choices()` |
+| Twig | `zhortein_datatable()`, `zhortein_datatable_translate()`, `zhortein_datatable_enum_choices()`, `zhortein_datatable_datetime()`, `zhortein_datatable_date()`, `zhortein_datatable_time()` |
 | Stimulus | `zhortein--datatable-bundle--datatable` |
 | Ajax action events | `zhortein-datatable:action:before`, `zhortein-datatable:action:success`, `zhortein-datatable:action:error`, `zhortein-datatable:action:complete` |
 | State events | `zhortein-datatable:state:change`, `zhortein-datatable:state:restore` |

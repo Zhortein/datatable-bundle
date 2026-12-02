@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Enum\AggregateFunction;
+use Zhortein\DatatableBundle\Enum\FilterOperator;
 use Zhortein\DatatableBundle\Enum\JoinType;
 use Zhortein\DatatableBundle\Enum\SortDirection;
 use Zhortein\DatatableBundle\Provider\DoctrineOrmDataProvider;
@@ -28,6 +29,27 @@ final class DoctrineAggregateColumnsFunctionalTest extends FunctionalTestCase
     use DoctrineSchemaMetadataTrait;
 
     private ?EntityManagerInterface $entityManager = null;
+
+    public function test_it_reads_an_aggregate_typed_as_a_date_as_a_date(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+        $entityManager = $this->getStoredEntityManager();
+        $entityManager->persist(new DoctrineUser('carol@example.test', 'Carol', createdAt: new \DateTimeImmutable('2026-05-09 14:30:00')));
+        $entityManager->flush();
+        $definition = new DatatableDefinition('doctrine-users');
+        $definition
+            ->setEntityClass(DoctrineUser::class)
+            ->addPermanentFilter('e.email', FilterOperator::Equals, 'carol@example.test')
+            ->addColumn('e.email')
+            ->addAggregateColumn('latest', 'e.createdAt', AggregateFunction::Max, type: 'datetime')
+            ->addAggregateColumn('latestDay', 'e.createdAt', AggregateFunction::Max, type: 'date')
+        ;
+
+        $row = $this->createProvider()->getData($definition, DatatableRequest::create(pageSize: 10))->getRows()[0];
+
+        self::assertEquals(new \DateTimeImmutable('2026-05-09 14:30:00'), $row['latest']);
+        self::assertEquals(new \DateTimeImmutable('2026-05-09 14:30:00'), $row['latestDay']);
+    }
 
     public function test_it_returns_count_aggregate_column(): void
     {

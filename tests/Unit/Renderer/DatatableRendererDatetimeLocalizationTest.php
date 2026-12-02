@@ -28,6 +28,31 @@ final class DatatableRendererDatetimeLocalizationTest extends TestCase
         self::assertMatchesRegularExpression('/2:30|14:30/', $html);
     }
 
+    public function test_it_renders_a_date_cell_without_its_time_and_a_time_cell_without_its_date(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('birthDate', type: 'date')
+            ->addColumn('availableFrom', type: 'time')
+        ;
+
+        $html = new DatatableRenderer($this->createTwigEnvironment())->renderBody($definition, new DatatableResult(
+            rows: [[
+                'birthDate' => new \DateTimeImmutable('2026-05-09 00:00:00'),
+                'availableFrom' => new \DateTimeImmutable('1970-01-01 14:30:00'),
+            ]],
+            totalItems: 1,
+        ));
+
+        preg_match_all('#<td[^>]*>\s*(.*?)\s*</td>#s', $html, $cells);
+        [$date, $time] = $cells[1];
+
+        self::assertStringContainsString('2026', $date);
+        self::assertStringNotContainsString(':', $date);
+        self::assertMatchesRegularExpression('/14:30|2:30/', $time);
+        self::assertStringNotContainsString('1970', $time);
+    }
+
     private function createDefinition(): DatatableDefinition
     {
         $definition = new DatatableDefinition('users');

@@ -1,0 +1,1 @@
+- Fixed an aggregate column typed as a date, a datetime or a time, such as the latest of dates, shown as the raw text SQL returns. The Doctrine provider reads it as a `DateTimeImmutable`.

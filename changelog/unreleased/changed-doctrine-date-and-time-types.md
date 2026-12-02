@@ -1,0 +1,1 @@
+- Doctrine `date` and `time` fields are now guessed as the `date` and `time` column types instead of `datetime`. A theme still receives them as `CellType::Datetime`, for its template and its cell class, so an existing theme needs no change.

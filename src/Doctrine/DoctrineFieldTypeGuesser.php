@@ -115,13 +115,15 @@ final readonly class DoctrineFieldTypeGuesser
             Types::BOOLEAN => 'boolean',
 
             Types::DATE_MUTABLE,
-            Types::DATE_IMMUTABLE,
+            Types::DATE_IMMUTABLE => 'date',
+
             Types::DATETIME_MUTABLE,
             Types::DATETIME_IMMUTABLE,
             Types::DATETIMETZ_MUTABLE,
-            Types::DATETIMETZ_IMMUTABLE,
+            Types::DATETIMETZ_IMMUTABLE => 'datetime',
+
             Types::TIME_MUTABLE,
-            Types::TIME_IMMUTABLE => 'datetime',
+            Types::TIME_IMMUTABLE => 'time',
 
             Types::JSON,
             Types::SIMPLE_ARRAY => 'array',

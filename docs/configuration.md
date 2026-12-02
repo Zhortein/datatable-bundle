@@ -665,6 +665,12 @@ The default implementation:
 - uses `IntlDateFormatter` when the PHP Intl extension is installed;
 - falls back to a deterministic PHP date format otherwise.
 
+A `date` column shows its date alone and a `time` column its time alone, through
+`DatePartFormatterInterface`, which the default implementation also provides.
+Both keep the value's own timezone, since converting a date at midnight could
+move it to the day before. A replacement formatter that does not implement this
+interface shows them whole.
+
 Applications with user-specific timezones or advanced localization needs can replace the formatter service.
 
 Example service override direction:
