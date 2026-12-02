@@ -17,6 +17,7 @@ use Zhortein\DatatableBundle\Contract\StreamingExportWriterInterface;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
 use Zhortein\DatatableBundle\Exception\ExportException;
+use Zhortein\DatatableBundle\Exception\ExportWriterNotFoundException;
 use Zhortein\DatatableBundle\Export\AllowAllDatatableExportAuthorizationChecker;
 use Zhortein\DatatableBundle\Export\ConnectionAbortedExportCancellation;
 use Zhortein\DatatableBundle\Export\DatatableExportAuthorizationContext;
@@ -123,7 +124,16 @@ final readonly class DatatableController
             );
         }
 
-        $writer = $this->exportWriterRegistry->resolve($exportFormat);
+        try {
+            $writer = $this->exportWriterRegistry->resolve($exportFormat);
+        } catch (ExportWriterNotFoundException) {
+            return $this->createExportErrorResponse(
+                'zhortein_datatable.export.format_unavailable',
+                Response::HTTP_NOT_FOUND,
+                'This export format is not available.',
+            );
+        }
+
         $effectiveDatatableRequest = $exportRequest->shouldKeepPagination()
             ? $datatableRequest
             : $datatableRequest->withoutPagination();
