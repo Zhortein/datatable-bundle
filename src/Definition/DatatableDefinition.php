@@ -305,6 +305,7 @@ final class DatatableDefinition
     /**
      * @param class-string<\UnitEnum>|null        $enumClass
      * @param array<int|string, EnumPresentation> $enumPresentations
+     * @param list<string>                        $searchFields      the fields the global search reads for this column, without selecting them
      */
     public function addComputedColumn(
         string $name,
@@ -318,6 +319,7 @@ final class DatatableDefinition
         ?bool $exportable = null,
         ?string $enumClass = null,
         array $enumPresentations = [],
+        array $searchFields = [],
     ): self {
         $type ??= null !== $enumClass ? 'enum' : null;
 
@@ -326,7 +328,7 @@ final class DatatableDefinition
             label: $label,
             visible: $visible,
             sortable: false,
-            searchable: false,
+            searchable: [] !== $searchFields,
             className: $className,
             template: $template,
             type: $type,
@@ -335,6 +337,7 @@ final class DatatableDefinition
             valueResolver: $valueResolver,
             enumClass: $enumClass,
             enumPresentations: $enumPresentations,
+            searchFields: $searchFields,
         );
 
         return $this;
@@ -346,6 +349,19 @@ final class DatatableDefinition
     public function getColumns(): array
     {
         return $this->columns;
+    }
+
+    /**
+     * The fields the global search reads, those of every column.
+     *
+     * @return list<string>
+     */
+    public function getSearchFields(): array
+    {
+        return array_merge(...array_map(
+            static fn (ColumnDefinition $column): array => $column->getSearchFields(),
+            array_values($this->columns),
+        ));
     }
 
     /**

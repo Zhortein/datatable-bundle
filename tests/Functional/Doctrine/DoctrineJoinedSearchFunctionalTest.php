@@ -77,6 +77,33 @@ final class DoctrineJoinedSearchFunctionalTest extends FunctionalTestCase
         self::assertSame([], $result->getRows());
     }
 
+    public function test_it_searches_the_collection_fields_a_computed_column_names_once_per_entity(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+
+        $entityManager = $this->getStoredEntityManager();
+        $entityManager->persist(new DoctrineUser(
+            email: 'alicia@example.test',
+            displayName: 'Alicia',
+            enabled: true,
+            organization: $entityManager->getRepository(DoctrineOrganization::class)->findOneBy(['name' => 'Acme Corp']),
+        ));
+        $entityManager->flush();
+
+        $definition = new DatatableDefinition('doctrine-organizations');
+        $definition
+            ->setEntityClass(DoctrineOrganization::class)
+            ->addJoin('users', 'e.users', JoinType::Left)
+            ->addColumn('e.name', label: 'Name')
+            ->addComputedColumn('members', 'members', label: 'Members', searchFields: ['users.email'])
+        ;
+
+        $result = $this->createProvider()->getData($definition, DatatableRequest::create(searchQuery: 'ali', pageSize: 10));
+
+        self::assertSame(1, $result->getFilteredItems());
+        self::assertSame(['Acme Corp'], array_column($result->getRows(), 'e_name'));
+    }
+
     #[After]
     protected function cleanupDoctrine(): void
     {

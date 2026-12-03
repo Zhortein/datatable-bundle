@@ -21,6 +21,8 @@ final readonly class DoctrineDatatableDefinitionEnricher
             return $definition;
         }
 
+        $this->checkSearchFields($definition);
+
         foreach ($definition->getColumns() as $column) {
             if (null !== $column->getType() || $column->isComputed()) {
                 continue;
@@ -39,5 +41,23 @@ final readonly class DoctrineDatatableDefinitionEnricher
         }
 
         return $definition;
+    }
+
+    /**
+     * Fails on a search field of a computed column that the global search cannot compare, which it would otherwise skip unseen.
+     */
+    private function checkSearchFields(DatatableDefinition $definition): void
+    {
+        foreach ($definition->getColumns() as $column) {
+            if (!$column->isComputed()) {
+                continue;
+            }
+
+            foreach ($column->getSearchFields() as $field) {
+                if (!$this->fieldTypeGuesser->guessForDefinition($definition, $field)->isSearchable()) {
+                    throw new \InvalidArgumentException(sprintf('The global search cannot compare the field "%s" of column "%s", whose Doctrine type is neither text, an integer nor a UUID.', $field, $column->getName()));
+                }
+            }
+        }
     }
 }

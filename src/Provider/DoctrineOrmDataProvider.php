@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Zhortein\DatatableBundle\Provider;
 
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -25,6 +24,7 @@ use Zhortein\DatatableBundle\Doctrine\DoctrineFieldMetadataResolver;
 use Zhortein\DatatableBundle\Doctrine\DoctrineFieldReferenceResolver;
 use Zhortein\DatatableBundle\Doctrine\DoctrineJoinApplier;
 use Zhortein\DatatableBundle\Doctrine\DoctrinePaginationApplier;
+use Zhortein\DatatableBundle\Doctrine\DoctrineSearchComparison;
 use Zhortein\DatatableBundle\Enum\CellType;
 use Zhortein\DatatableBundle\Enum\FilterOperator;
 use Zhortein\DatatableBundle\Enum\FilterType;
@@ -858,14 +858,8 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         $expressions = [];
         $parameterIndex = 0;
 
-        foreach ($definition->getColumns() as $column) {
-            if (!$column->isSearchable()) {
-                continue;
-            }
-
-            $reference = $this->fieldReferenceResolver->normalize($column->getName(), $definition);
-
-            $fieldReference = $reference->toString();
+        foreach ($definition->getSearchFields() as $field) {
+            $reference = $this->fieldReferenceResolver->normalize($field, $definition);
             $doctrineType = $this->fieldMetadataResolver->getTypeOfField(
                 entityManager: $entityManager,
                 mainEntityClass: $entityClass,
@@ -877,19 +871,16 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
                 continue;
             }
 
-            $parameterName = sprintf('datatable_search_%d', $parameterIndex++);
+            $comparison = DoctrineSearchComparison::of($doctrineType);
+            $value = $comparison?->parameter($searchQuery);
 
-            if ($this->isStringSearchableType($doctrineType)) {
-                $expressions[] = sprintf('LOWER(%s) LIKE :%s', $fieldReference, $parameterName);
-                $queryBuilder->setParameter($parameterName, '%'.mb_strtolower($searchQuery).'%');
-
+            if (null === $comparison || null === $value) {
                 continue;
             }
 
-            if ($this->isNumericSearchableType($doctrineType) && is_numeric($searchQuery)) {
-                $expressions[] = sprintf('%s = :%s', $fieldReference, $parameterName);
-                $queryBuilder->setParameter($parameterName, $this->normalizeNumericSearchValue($searchQuery, $doctrineType));
-            }
+            $parameterName = sprintf('datatable_search_%d', $parameterIndex++);
+            $expressions[] = $comparison->condition($reference->toString(), $parameterName);
+            $queryBuilder->setParameter($parameterName, $value);
         }
 
         if ([] === $expressions) {
@@ -980,34 +971,6 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         $fields = array_filter($metadata->getIdentifierFieldNames(), $metadata->hasField(...));
 
         return array_values(array_map(static fn (string $field): string => self::MAIN_ALIAS.'.'.$field, $fields));
-    }
-
-    private function isStringSearchableType(string $doctrineType): bool
-    {
-        return in_array($doctrineType, [
-            Types::ASCII_STRING,
-            Types::STRING,
-            Types::TEXT,
-            Types::GUID,
-        ], true);
-    }
-
-    private function isNumericSearchableType(string $doctrineType): bool
-    {
-        return in_array($doctrineType, [
-            Types::BIGINT,
-            Types::INTEGER,
-            Types::SMALLINT,
-        ], true);
-    }
-
-    private function normalizeNumericSearchValue(string $searchQuery, string $doctrineType): int|string
-    {
-        if (Types::BIGINT === $doctrineType) {
-            return $searchQuery;
-        }
-
-        return (int) $searchQuery;
     }
 
     private function bindCustomJoinParameters(QueryBuilder $queryBuilder, DatatableDefinition $definition): void

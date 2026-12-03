@@ -451,8 +451,8 @@ final readonly class ArrayDataProvider implements DataProviderInterface, ExportR
         return array_values(array_filter(
             $rows,
             function (array $row) use ($definition, $searchQuery): bool {
-                foreach ($this->getSearchableColumns($definition) as $column) {
-                    $value = $this->readColumnValue($row, $column);
+                foreach ($definition->getSearchFields() as $field) {
+                    $value = $this->readFieldValue($row, $field);
 
                     if (!is_scalar($value)) {
                         continue;
@@ -514,17 +514,6 @@ final readonly class ArrayDataProvider implements DataProviderInterface, ExportR
         });
 
         return $rows;
-    }
-
-    /**
-     * @return list<ColumnDefinition>
-     */
-    private function getSearchableColumns(DatatableDefinition $definition): array
-    {
-        return array_values(array_filter(
-            $definition->getColumns(),
-            static fn (ColumnDefinition $column): bool => $column->isSearchable(),
-        ));
     }
 
     /**

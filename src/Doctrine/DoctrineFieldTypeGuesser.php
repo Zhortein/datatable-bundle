@@ -90,7 +90,7 @@ final readonly class DoctrineFieldTypeGuesser
             fieldName: $fieldName,
             doctrineType: $doctrineType,
             cellType: $this->mapDoctrineTypeToCellType($doctrineType, $enumClass),
-            searchable: $this->isSearchableDoctrineType($doctrineType, $enumClass),
+            searchable: null !== DoctrineSearchComparison::of($doctrineType),
             sortable: $this->isSortableDoctrineType($doctrineType),
             enumClass: $enumClass,
         );
@@ -129,27 +129,6 @@ final readonly class DoctrineFieldTypeGuesser
             Types::SIMPLE_ARRAY => 'array',
 
             default => 'string',
-        };
-    }
-
-    /**
-     * @param class-string<\BackedEnum>|null $enumClass
-     */
-    private function isSearchableDoctrineType(string $doctrineType, ?string $enumClass): bool
-    {
-        if (null !== $enumClass) {
-            return true;
-        }
-
-        return match ($doctrineType) {
-            Types::ASCII_STRING,
-            Types::STRING,
-            Types::TEXT,
-            Types::GUID,
-            Types::BIGINT,
-            Types::INTEGER,
-            Types::SMALLINT => true,
-            default => false,
         };
     }
 

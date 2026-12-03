@@ -11,6 +11,7 @@ final readonly class ColumnDefinition
     /**
      * @param class-string<\UnitEnum>|null        $enumClass
      * @param array<int|string, EnumPresentation> $enumPresentations
+     * @param list<string>                        $searchFields
      */
     public function __construct(
         private string $name,
@@ -26,6 +27,7 @@ final readonly class ColumnDefinition
         private ?string $valueResolver = null,
         private ?string $enumClass = null,
         private array $enumPresentations = [],
+        private array $searchFields = [],
     ) {
         if (null !== $this->valueResolver && '' === trim($this->valueResolver)) {
             throw new \InvalidArgumentException('A computed column value resolver name must not be empty.');
@@ -59,6 +61,20 @@ final readonly class ColumnDefinition
     public function isSearchable(): bool
     {
         return $this->searchable;
+    }
+
+    /**
+     * The fields the global search reads for this column: its own, or those a computed column names.
+     *
+     * @return list<string>
+     */
+    public function getSearchFields(): array
+    {
+        if (!$this->searchable) {
+            return [];
+        }
+
+        return $this->isComputed() ? $this->searchFields : [$this->name];
     }
 
     public function getClassName(): ?string
@@ -131,6 +147,7 @@ final readonly class ColumnDefinition
             valueResolver: $this->valueResolver,
             enumClass: $enumClass ?? $this->enumClass,
             enumPresentations: $this->enumPresentations,
+            searchFields: $this->searchFields,
         );
     }
 }

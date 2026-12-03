@@ -1,0 +1,1 @@
+- Added `searchFields` to `DatatableDefinition::addComputedColumn()`, the fields the global search reads for the column without selecting them. A field of a joined collection, such as the lines of an order, does not repeat its entity in the list. A field that does not exist, or that the search cannot compare, fails when the definition is built.

@@ -70,6 +70,13 @@ final class ColumnDefinitionTest extends TestCase
         self::assertTrue($typedColumn->isComputed());
     }
 
+    public function test_it_preserves_the_search_fields_when_changing_type(): void
+    {
+        $column = new ColumnDefinition(name: 'contents', valueResolver: 'contents', searchFields: ['line.label']);
+
+        self::assertSame(['line.label'], $column->withType('string')->getSearchFields());
+    }
+
     public function test_it_rejects_an_empty_value_resolver_name(): void
     {
         $this->expectException(\InvalidArgumentException::class);

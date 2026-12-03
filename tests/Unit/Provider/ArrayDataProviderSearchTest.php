@@ -55,6 +55,16 @@ final class ArrayDataProviderSearchTest extends TestCase
         self::assertSame([], $result->getRows());
     }
 
+    public function test_it_searches_the_fields_a_computed_column_names(): void
+    {
+        $definition = $this->createDefinition()->addComputedColumn('code', 'code', label: 'Code', searchFields: ['internalCode']);
+
+        $result = new ArrayDataProvider()->getData($definition, DatatableRequest::create(searchQuery: 'internal-002'));
+
+        self::assertSame(1, $result->getFilteredItems());
+        self::assertSame(['bob@example.test'], array_column($result->getRows(), 'email'));
+    }
+
     public function test_it_returns_no_rows_when_no_value_matches(): void
     {
         $result = new ArrayDataProvider()->getData(

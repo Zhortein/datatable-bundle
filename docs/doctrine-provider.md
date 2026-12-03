@@ -89,9 +89,7 @@ $definition
 ;
 ```
 
-Every dependency must remain in the scalar projection as a regular column. A
-computed column is always non-searchable and non-sortable because its resolver
-cannot be translated into DQL.
+Every dependency must remain in the scalar projection as a regular column. A computed column is non-sortable because its resolver cannot be translated into DQL, and the global search reads only the fields it names in `searchFields`.
 
 The Doctrine provider does not hydrate the root entity as a cell source. This
 is deliberate: custom templates receive the selected scalar row and `source =
@@ -245,7 +243,15 @@ $definition->addFilter('email', 'e.email', type: FilterType::Text);
 ```
 
 ## Global Search
-Searchable columns participate in the global search. By default, the provider uses a case-insensitive `LIKE` search.
+Searchable columns participate in the global search, as do the fields a computed column names in `searchFields`. Each field is compared by the DBAL type its type is or extends, so a custom type extending `TextType` is searched as text.
+
+| Type | Matches when |
+|---|---|
+| String, text | the field contains the query, case-insensitively (`LIKE`) |
+| Integer, small integer, big integer | the query is a number equal to the field |
+| GUID | the query is a UUID equal to the field |
+
+A field of any other type, such as JSON, a date or a boolean, is skipped. Named in `searchFields`, it fails when the definition is built, as does a field that does not exist.
 
 ## Sorting
 
