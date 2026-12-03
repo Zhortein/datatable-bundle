@@ -74,7 +74,7 @@ for a complete parent/child example.
 - **In-Memory**: All rows must be loaded into memory.
 - **No Metadata**: Does not support Doctrine metadata type guessing.
 - **Small Datasets**: Not suitable for large datasets or production entity-backed tables.
-- **Computed sorting/filtering**: PHP-computed columns are display/export values and are not searchable or sortable.
+- **Computed sorting/filtering**: PHP-computed columns are display/export values, neither sortable nor filterable, and the global search reads only the fields they name in `searchFields`.
 
 For production use cases, see the **[Doctrine Provider](doctrine-provider.md)**.
 

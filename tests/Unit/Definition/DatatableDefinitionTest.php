@@ -113,6 +113,21 @@ final class DatatableDefinitionTest extends TestCase
         self::assertTrue($column->getExportable());
     }
 
+    public function test_the_global_search_reads_the_fields_of_every_computed_column_naming_some(): void
+    {
+        $definition = new DatatableDefinition('orders');
+
+        $definition
+            ->addColumn('e.number')
+            ->addColumn('e.paid', searchable: false)
+            ->addComputedColumn('contents', 'contents', searchFields: ['line.label'])
+            ->addComputedColumn('comments', 'comments', searchFields: ['e.userComment', 'e.adminComment'])
+            ->addComputedColumn('price', 'price')
+        ;
+
+        self::assertSame(['e.number', 'line.label', 'e.userComment', 'e.adminComment'], $definition->getSearchFields());
+    }
+
     public function test_it_stores_row_and_global_actions(): void
     {
         $definition = new DatatableDefinition('users');

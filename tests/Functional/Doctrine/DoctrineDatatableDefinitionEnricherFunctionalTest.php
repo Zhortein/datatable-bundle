@@ -140,6 +140,32 @@ final class DoctrineDatatableDefinitionEnricherFunctionalTest extends Functional
         self::assertNull($definition->getColumns()['summary']->getType());
     }
 
+    public function test_it_rejects_an_unknown_search_field_of_a_computed_column(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->setEntityClass(DoctrineUser::class)
+            ->addComputedColumn('summary', 'summary', searchFields: ['e.emial'])
+        ;
+
+        $this->expectExceptionMessage('Field "emial" does not exist on Doctrine entity');
+
+        $this->getEnricher()->enrich($definition);
+    }
+
+    public function test_it_rejects_a_search_field_the_global_search_cannot_compare(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->setEntityClass(DoctrineUser::class)
+            ->addComputedColumn('summary', 'summary', searchFields: ['e.email', 'e.createdAt'])
+        ;
+
+        $this->expectExceptionMessage('The global search cannot compare the field "e.createdAt" of column "summary"');
+
+        $this->getEnricher()->enrich($definition);
+    }
+
     public function test_definition_factory_applies_enrichment_in_the_runtime_flow(): void
     {
         self::bootKernel();

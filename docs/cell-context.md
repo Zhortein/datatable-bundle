@@ -134,10 +134,16 @@ $definition
 ;
 ```
 
-Computed columns are deliberately non-sortable and non-searchable. A PHP
-resolver cannot be translated safely into SQL or into the in-memory provider's
-filter pipeline. Keep every dependency as a selected column; it may be hidden
-from the UI.
+Computed columns are deliberately non-sortable, since a PHP resolver cannot be translated safely into SQL or into the in-memory provider's filter pipeline. Keep every dependency as a selected column, which may be hidden from the UI.
+
+The global search reads only the fields a computed column names in `searchFields`, without selecting them. A field of a joined collection, such as the lines of an order, does not repeat its entity in the list. With Doctrine, a field that does not exist, or whose type the [search cannot compare](doctrine-provider.md#global-search), fails when the definition is built:
+
+```php
+$definition
+    ->addJoin('line', 'e.lines', JoinType::Left)
+    ->addComputedColumn(name: 'contents', valueResolver: 'order_contents', label: 'Contents', searchFields: ['line.label'])
+;
+```
 
 ## Export behavior
 

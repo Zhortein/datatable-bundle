@@ -8,6 +8,17 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.4.0] - 2026-12-03
+
+### Added
+
+- Added `searchFields` to `DatatableDefinition::addComputedColumn()`, the fields the global search reads for the column without selecting them. A field of a joined collection, such as the lines of an order, does not repeat its entity in the list. A field that does not exist, or that the search cannot compare, fails when the definition is built.
+
+### Fixed
+
+- Fixed the global search skipping a field whose type extends a string, text or integer type, such as a custom type trimming a text.
+- Fixed the global search failing on PostgreSQL for a GUID field, which has no `LOWER()`. A GUID field now matches a query that is the whole UUID, and no longer a part of it on other platforms.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added
