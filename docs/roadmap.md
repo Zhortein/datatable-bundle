@@ -1565,6 +1565,11 @@ Delivered in `2.3.0`:
 - Doctrine date and time columns shown as a date or a time alone;
 - export values written by their type, XLSX texts never run as formulas.
 
+Delivered in `2.4.0`:
+
+- computed columns searched through the fields they name, a GUID field matched
+  whole and custom text types searched.
+
 Main outcome:
 
 ```text

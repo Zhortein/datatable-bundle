@@ -1,1 +1,0 @@
-- Fixed the global search skipping a field whose type extends a string, text or integer type, such as a custom type trimming a text.

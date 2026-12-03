@@ -1,1 +1,0 @@
-- Fixed the global search failing on PostgreSQL for a GUID field, which has no `LOWER()`. A GUID field now matches a query that is the whole UUID, and no longer a part of it on other platforms.
