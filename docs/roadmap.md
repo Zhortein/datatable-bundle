@@ -1575,6 +1575,10 @@ Delivered in `2.5.0`:
 - the rows and exports of a datatable kept for the permission its definition
   names, and Doctrine types resolved through the type provider of DBAL 4.6.
 
+Delivered in `2.5.1`:
+
+- a 404 from every endpoint of a datatable whose address names none.
+
 Main outcome:
 
 ```text
