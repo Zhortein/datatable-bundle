@@ -82,6 +82,17 @@ final class DatatableExportJobControllerTest extends TestCase
         self::assertCount(1, $infrastructure->dispatcher->identifiers);
     }
 
+    public function test_a_submission_for_a_datatable_no_definition_names_is_not_found(): void
+    {
+        $response = $this->createInfrastructure()->controller->submit(new Request(
+            query: ['mode' => 'full'],
+            server: ['HTTP_X_EXPORT_OWNER' => 'owner-1'],
+        ), 'orders');
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertSame('datatable_not_found', $this->decode($response)['error']);
+    }
+
     public function test_cross_owner_status_lookup_is_indistinguishable_from_a_missing_job(): void
     {
         $infrastructure = $this->createInfrastructure();

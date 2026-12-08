@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
@@ -279,6 +280,20 @@ final class DatatableControllerTest extends TestCase
         $this->expectException(AccessDeniedHttpException::class);
 
         $controller->export(new Request(['mode' => 'full']), 'users');
+    }
+
+    public function test_the_rows_of_a_datatable_no_definition_names_are_not_found(): void
+    {
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->createController()->fragments(new Request(), 'orders');
+    }
+
+    public function test_the_export_of_a_datatable_no_definition_names_is_not_found(): void
+    {
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->createController()->export(new Request(['mode' => 'full']), 'orders');
     }
 
     public function test_export_in_a_format_no_writer_supports_is_not_found(): void

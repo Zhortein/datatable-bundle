@@ -215,6 +215,16 @@ final class DatatableViewControllerTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
     }
 
+    public function test_a_datatable_no_definition_names_returns_a_not_found_response(): void
+    {
+        $response = $this->createController()->list($this->createRequest('GET'), 'orders');
+
+        self::assertSame(404, $response->getStatusCode());
+        $error = $this->decode($response)['error'] ?? null;
+        self::assertIsArray($error);
+        self::assertSame('not_found', $error['code']);
+    }
+
     public function test_invalid_scope_input_returns_a_bad_request_response(): void
     {
         $controller = $this->createController();

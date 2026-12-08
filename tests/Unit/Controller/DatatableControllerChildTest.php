@@ -9,6 +9,7 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -130,6 +131,16 @@ final class DatatableControllerChildTest extends TestCase
             permission: 'ROLE_ORDERS',
             permissionAuthorizationChecker: new StubAuthorizationChecker(false),
         )->child(new Request($this->createCoordinates($transport)), 'order-lines');
+    }
+
+    public function test_the_child_endpoint_of_a_datatable_no_definition_names_is_not_found(): void
+    {
+        $transport = new DatatableContextTransport('controller-test-secret');
+
+        $this->expectException(NotFoundHttpException::class);
+
+        $this->createController($transport, new AllowAllChildDatatableAuthorizationChecker())
+            ->child(new Request($this->createCoordinates($transport)), 'invoice-lines');
     }
 
     public function test_signed_child_export_exposes_restored_context_to_export_authorization(): void

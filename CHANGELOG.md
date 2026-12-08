@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.5.1] - 2026-12-08
+
+### Fixed
+
+- Fixed the endpoints of a datatable answering 500 to an address that names no datatable. The rows, the exports, the child tables, the saved views and the preferences now answer 404, and an asynchronous export answers `datatable_not_found`.
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

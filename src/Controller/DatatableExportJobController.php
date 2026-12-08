@@ -21,6 +21,7 @@ use Zhortein\DatatableBundle\Contract\ExportRowCountProviderInterface;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
 use Zhortein\DatatableBundle\Enum\ExportJobStatus;
+use Zhortein\DatatableBundle\Exception\DatatableNotFoundException;
 use Zhortein\DatatableBundle\Export\DatatableExportAuthorizationContext;
 use Zhortein\DatatableBundle\Export\DatatableExportRequest;
 use Zhortein\DatatableBundle\Export\ExportLimitResolver;
@@ -68,7 +69,11 @@ final readonly class DatatableExportJobController
             return $this->error('owner_required', Response::HTTP_FORBIDDEN);
         }
 
-        $definition = $this->definitionFactory->create($name);
+        try {
+            $definition = $this->definitionFactory->create($name);
+        } catch (DatatableNotFoundException) {
+            return $this->error('datatable_not_found', Response::HTTP_NOT_FOUND);
+        }
 
         if (!$this->isGranted($definition)) {
             return $this->error('authorization_denied', Response::HTTP_FORBIDDEN);

@@ -8,6 +8,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zhortein\DatatableBundle\Context\DatatableContextRequestResolver;
 use Zhortein\DatatableBundle\Contract\DatatableExportAuthorizationCheckerInterface;
@@ -17,6 +18,7 @@ use Zhortein\DatatableBundle\Contract\StreamingDataProviderInterface;
 use Zhortein\DatatableBundle\Contract\StreamingExportWriterInterface;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
+use Zhortein\DatatableBundle\Exception\DatatableNotFoundException;
 use Zhortein\DatatableBundle\Exception\ExportException;
 use Zhortein\DatatableBundle\Exception\ExportWriterNotFoundException;
 use Zhortein\DatatableBundle\Export\AllowAllDatatableExportAuthorizationChecker;
@@ -60,7 +62,7 @@ final readonly class DatatableController
 
     public function fragments(Request $request, string $name): JsonResponse
     {
-        $definition = $this->definitionFactory->create($name);
+        $definition = $this->createDefinition($name);
         $this->denyAccessUnlessGranted($definition);
         [$instance, $childRequest] = $this->resolveContext($request, $definition);
         $datatableRequest = $this->requestFactory->createFromRequest($request, $definition);
@@ -95,7 +97,7 @@ final readonly class DatatableController
 
     public function export(Request $request, string $name, string $format = 'csv'): Response
     {
-        $definition = $this->definitionFactory->create($name);
+        $definition = $this->createDefinition($name);
         $this->denyAccessUnlessGranted($definition);
         [$instance, $childRequest] = $this->resolveContext($request, $definition);
         $datatableRequest = $this->requestFactory->createFromRequest($request, $definition);
@@ -246,7 +248,7 @@ final readonly class DatatableController
             throw new \LogicException('The child datatable request resolver is required to render child datatables.');
         }
 
-        $definition = $this->definitionFactory->create($name);
+        $definition = $this->createDefinition($name);
         $this->denyAccessUnlessGranted($definition);
         $childRequest = $this->childRequestResolver->resolve($request, $definition);
 
@@ -259,6 +261,18 @@ final readonly class DatatableController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    /**
+     * An unknown name in the address is a missing page, where the same name in a template stays a mistake of the application.
+     */
+    private function createDefinition(string $name): DatatableDefinition
+    {
+        try {
+            return $this->definitionFactory->create($name);
+        } catch (DatatableNotFoundException $exception) {
+            throw new NotFoundHttpException($exception->getMessage(), $exception);
+        }
     }
 
     private function denyAccessUnlessGranted(DatatableDefinition $definition): void
