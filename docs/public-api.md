@@ -175,6 +175,9 @@ authorization/count contracts and their context semantics are additive public
 `DataProviderInterface`, but synchronous export endpoints reject providers
 without the explicit count capability before loading rows.
 
+`DatatableDefinition::setPermission()` is documented in
+[security](security.md#endpoint-authorization).
+
 Bounded-memory exports add `StreamingDataProviderInterface` and
 `StreamingExportWriterInterface` without changing either historical interface.
 `ExportRow`, `ExportStreamContext` and `ExportCancellationInterface` are public

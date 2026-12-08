@@ -57,6 +57,18 @@ The bundle routes are generic infrastructure. Protect them with the host
 application firewall and `access_control` rules. Apply the same business voter
 or scope rules to the page route, fragment route and export routes.
 
+A definition that names a permission keeps its rows for the users the Symfony
+authorization checker grants it, decided on the definition:
+
+```php
+$definition->setPermission('ROLE_ACCOUNTANT');
+```
+
+The fragment, child and export routes answer 403 to anyone else, and an
+asynchronous export is refused when submitted and again when downloaded. The
+page that renders the datatable remains the application's to protect. A
+permission the application has no authorization checker to decide is an error.
+
 Exports additionally support
 `DatatableExportAuthorizationCheckerInterface`. Replace the permissive default
 when export permission differs by datatable, user or business scope.

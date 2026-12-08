@@ -104,6 +104,7 @@ use Zhortein\DatatableBundle\Provider\Http\SymfonyHttpClientTransport;
 use Zhortein\DatatableBundle\Provider\HttpDataProvider;
 use Zhortein\DatatableBundle\Renderer\DatatableRenderer;
 use Zhortein\DatatableBundle\Request\DatatableRequestInputSanitizer;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
 use Zhortein\DatatableBundle\Twig\DeclarativeTranslationExtension;
 use Zhortein\DatatableBundle\Twig\DatatableTwigExtension;
 use Zhortein\DatatableBundle\Twig\DateTimeTwigExtension;
@@ -453,12 +454,18 @@ return static function (ContainerConfigurator $container): void {
     $services->set(DateTimeTwigExtension::class);
 
     $services
+        ->set(DatatablePermissionChecker::class)
+        ->arg('$authorizationChecker', service('security.authorization_checker')->nullOnInvalid())
+    ;
+
+    $services
         ->set(DatatableController::class)
         ->arg('$exportAuthorizationChecker', service(DatatableExportAuthorizationCheckerInterface::class))
         ->arg('$exportLimitResolver', service(ExportLimitResolver::class))
         ->arg('$translator', service('translator'))
         ->arg('$exportBatchSize', param('zhortein_datatable.export.batch_size'))
         ->arg('$exportCancellation', service(ExportCancellationInterface::class))
+        ->arg('$permissionChecker', service(DatatablePermissionChecker::class))
         ->tag('controller.service_arguments')
     ;
 
@@ -466,6 +473,7 @@ return static function (ContainerConfigurator $container): void {
         ->set(DatatableExportJobController::class)
         ->arg('$enabled', param('zhortein_datatable.export.async.enabled'))
         ->arg('$limitResolver', service('zhortein_datatable.export.async_limit_resolver'))
+        ->arg('$permissionChecker', service(DatatablePermissionChecker::class))
         ->tag('controller.service_arguments')
     ;
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zhortein\DatatableBundle\Doctrine;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Types\BigIntType;
 use Doctrine\DBAL\Types\GuidType;
 use Doctrine\DBAL\Types\IntegerType;
@@ -26,10 +27,16 @@ enum DoctrineSearchComparison
 
     /**
      * The comparison of a Doctrine type, or null when the global search cannot compare it.
+     *
+     * @param Configuration|null $configuration the one of the connection the type belongs to
      */
-    public static function of(string $doctrineType): ?self
+    public static function of(string $doctrineType, ?Configuration $configuration = null): ?self
     {
-        $type = Type::getType($doctrineType);
+        $configuration ??= new Configuration();
+        // Two connections may give one name to different types, which DBAL resolves by connection from 4.6.
+        $type = method_exists($configuration, 'getTypeProvider')
+            ? $configuration->getTypeProvider()->get($doctrineType)
+            : Type::getType($doctrineType);
 
         return match (true) {
             // PostgreSQL has no LOWER() for its uuid columns, and GuidType extends StringType.

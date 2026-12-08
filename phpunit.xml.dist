@@ -15,9 +15,21 @@
         </testsuite>
     </testsuites>
 
-    <source ignoreIndirectDeprecations="true">
+    <!-- Doctrine reports its deprecations only once asked to. -->
+    <php>
+        <env name="DOCTRINE_DEPRECATIONS" value="trigger"/>
+    </php>
+
+    <!-- Doctrine silences the deprecations it triggers, in the name of the code that called it. -->
+    <source ignoreIndirectDeprecations="true" ignoreSuppressionOfDeprecations="true">
         <include>
             <directory>src</directory>
         </include>
+        <deprecationTrigger>
+            <method>Doctrine\Deprecations\Deprecation::trigger</method>
+            <method>Doctrine\Deprecations\Deprecation::triggerIfCalledFromOutside</method>
+            <method>Doctrine\Deprecations\Deprecation::delegateTriggerToBackend</method>
+            <function>trigger_deprecation</function>
+        </deprecationTrigger>
     </source>
 </phpunit>

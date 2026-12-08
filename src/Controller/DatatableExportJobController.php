@@ -32,6 +32,7 @@ use Zhortein\DatatableBundle\Factory\DatatableRequestFactory;
 use Zhortein\DatatableBundle\Hierarchy\ChildDatatableRequest;
 use Zhortein\DatatableBundle\Hierarchy\ChildDatatableRequestResolver;
 use Zhortein\DatatableBundle\Provider\DataProviderRegistry;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
 
 final readonly class DatatableExportJobController
 {
@@ -51,6 +52,7 @@ final readonly class DatatableExportJobController
         private ExportJobDispatcherInterface $dispatcher,
         private ?DatatableContextRequestResolver $contextRequestResolver = null,
         private ?ChildDatatableRequestResolver $childRequestResolver = null,
+        private ?DatatablePermissionChecker $permissionChecker = null,
     ) {
     }
 
@@ -67,6 +69,11 @@ final readonly class DatatableExportJobController
         }
 
         $definition = $this->definitionFactory->create($name);
+
+        if (!$this->isGranted($definition)) {
+            return $this->error('authorization_denied', Response::HTTP_FORBIDDEN);
+        }
+
         [$instance, $childRequest] = $this->resolveContext($request, $definition);
         $datatableRequest = $this->requestFactory->createFromRequest($request, $definition);
         $exportFormat = ExportFormat::fromString($format);
@@ -236,7 +243,7 @@ final readonly class DatatableExportJobController
             $definition->getContext()->withBrowserValues($jobRequest->getContextValues()),
         );
 
-        if (!$this->authorizationChecker->isGranted(new DatatableExportAuthorizationContext(
+        if (!$this->isGranted($definition) || !$this->authorizationChecker->isGranted(new DatatableExportAuthorizationContext(
             definition: $definition,
             exportRequest: $exportRequest,
             request: $request,
@@ -263,6 +270,11 @@ final readonly class DatatableExportJobController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    private function isGranted(DatatableDefinition $definition): bool
+    {
+        return ($this->permissionChecker ?? new DatatablePermissionChecker())->isGranted($definition);
     }
 
     private function resolveOwner(Request $request): ?string

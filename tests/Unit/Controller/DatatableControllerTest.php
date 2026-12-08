@@ -9,6 +9,8 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
@@ -41,7 +43,9 @@ use Zhortein\DatatableBundle\Renderer\DatatableRenderer;
 use Zhortein\DatatableBundle\Renderer\DatatableSummaryRenderer;
 use Zhortein\DatatableBundle\Request\DatatableRequest;
 use Zhortein\DatatableBundle\Result\DatatableResult;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
 use Zhortein\DatatableBundle\Tests\Unit\Renderer\TranslatableRendererTestTrait;
+use Zhortein\DatatableBundle\Tests\Unit\Security\StubAuthorizationChecker;
 
 final class DatatableControllerTest extends TestCase
 {
@@ -259,6 +263,24 @@ final class DatatableControllerTest extends TestCase
         self::assertFalse($checker->context->isChildDatatable());
     }
 
+    public function test_the_rows_of_a_datatable_are_refused_to_a_user_who_is_not_granted_its_permission(): void
+    {
+        $controller = $this->createController(permission: 'ROLE_OWNER', authorizationChecker: new StubAuthorizationChecker(false));
+
+        $this->expectException(AccessDeniedHttpException::class);
+
+        $controller->fragments(new Request(), 'users');
+    }
+
+    public function test_the_export_of_a_datatable_is_refused_to_a_user_who_is_not_granted_its_permission(): void
+    {
+        $controller = $this->createController(permission: 'ROLE_OWNER', authorizationChecker: new StubAuthorizationChecker(false));
+
+        $this->expectException(AccessDeniedHttpException::class);
+
+        $controller->export(new Request(['mode' => 'full']), 'users');
+    }
+
     public function test_export_in_a_format_no_writer_supports_is_not_found(): void
     {
         $response = $this->createController()->export(new Request(['mode' => 'full']), 'users', 'xlsx');
@@ -404,13 +426,15 @@ final class DatatableControllerTest extends TestCase
         ?DataProviderInterface $provider = null,
         int $exportBatchSize = 500,
         ?ExportWriterInterface $writer = null,
+        ?string $permission = null,
+        ?AuthorizationCheckerInterface $authorizationChecker = null,
     ): DatatableController {
         $translator ??= $this->createTranslator();
         $provider ??= new ArrayDataProvider();
         $writer ??= new CsvExportWriter();
 
         return new DatatableController(
-            definitionFactory: new DatatableDefinitionFactory($this->createDatatableRegistry()),
+            definitionFactory: new DatatableDefinitionFactory($this->createDatatableRegistry($permission)),
             requestFactory: new DatatableRequestFactory(new AdvancedFilterExpressionFactory()),
             providerRegistry: new DataProviderRegistry([
                 ArrayDataProvider::PROVIDER_NAME => $provider,
@@ -424,12 +448,13 @@ final class DatatableControllerTest extends TestCase
             exportLimitResolver: $exportLimitResolver,
             translator: $translator,
             exportBatchSize: $exportBatchSize,
+            permissionChecker: new DatatablePermissionChecker($authorizationChecker),
         );
     }
 
-    private function createDatatableRegistry(): DatatableRegistry
+    private function createDatatableRegistry(?string $permission): DatatableRegistry
     {
-        $datatable = new ControllerTestDatatable();
+        $datatable = new ControllerTestDatatable($permission);
 
         return new DatatableRegistry(
             new ServiceLocator([
@@ -587,9 +612,15 @@ final class LegacyControllerTestWriter implements ExportWriterInterface
 
 final class ControllerTestDatatable implements DatatableInterface
 {
+    public function __construct(
+        private readonly ?string $permission = null,
+    ) {
+    }
+
     public function buildDatatable(DatatableDefinition $definition): void
     {
         $definition
+            ->setPermission($this->permission)
             ->addColumn('e.id', visible: false, sortable: false, searchable: false)
             ->addColumn('e.email', label: 'Email')
             ->setOption(ArrayDataProvider::OPTION_ROWS, [
