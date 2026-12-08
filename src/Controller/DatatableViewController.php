@@ -13,6 +13,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Zhortein\DatatableBundle\Context\DatatableContextRequestResolver;
 use Zhortein\DatatableBundle\Context\DatatableContextTransport;
 use Zhortein\DatatableBundle\Contract\DatatableViewOwnerResolverInterface;
+use Zhortein\DatatableBundle\Exception\DatatableNotFoundException;
 use Zhortein\DatatableBundle\Exception\DatatableViewAccessDeniedException;
 use Zhortein\DatatableBundle\Exception\DatatableViewConflictException;
 use Zhortein\DatatableBundle\Exception\DatatableViewNotFoundException;
@@ -346,6 +347,7 @@ final readonly class DatatableViewController
                 Response::HTTP_FORBIDDEN,
                 'forbidden',
             ],
+            $exception instanceof DatatableNotFoundException,
             $exception instanceof DatatableViewNotFoundException => [
                 Response::HTTP_NOT_FOUND,
                 'not_found',

@@ -1,0 +1,1 @@
+- Fixed the endpoints of a datatable answering 500 to an address that names no datatable. The rows, the exports, the child tables, the saved views and the preferences now answer 404, and an asynchronous export answers `datatable_not_found`.

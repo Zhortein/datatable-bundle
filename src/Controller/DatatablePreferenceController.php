@@ -13,6 +13,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Zhortein\DatatableBundle\Context\DatatableContextRequestResolver;
 use Zhortein\DatatableBundle\Context\DatatableContextTransport;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
+use Zhortein\DatatableBundle\Exception\DatatableNotFoundException;
 use Zhortein\DatatableBundle\Exception\DatatablePreferenceAccessDeniedException;
 use Zhortein\DatatableBundle\Exception\DatatablePreferenceStorageException;
 use Zhortein\DatatableBundle\Exception\InvalidDatatableStateException;
@@ -234,6 +235,10 @@ final readonly class DatatablePreferenceController
             $exception instanceof DatatablePreferenceAccessDeniedException => [
                 Response::HTTP_FORBIDDEN,
                 'forbidden',
+            ],
+            $exception instanceof DatatableNotFoundException => [
+                Response::HTTP_NOT_FOUND,
+                'not_found',
             ],
             $exception instanceof UnsupportedDatatablePreferenceProviderException => [
                 Response::HTTP_NOT_IMPLEMENTED,

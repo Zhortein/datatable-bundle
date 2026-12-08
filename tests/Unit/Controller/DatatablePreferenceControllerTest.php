@@ -105,6 +105,24 @@ final class DatatablePreferenceControllerTest extends TestCase
         );
     }
 
+    public function test_a_datatable_no_definition_names_returns_a_not_found_response(): void
+    {
+        $controller = new DatatablePreferenceController(
+            definitionFactory: new DatatableDefinitionFactory(new DatatableRegistry(new ServiceLocator([]), [])),
+            contextRequestResolver: new DatatableContextRequestResolver(new DatatableContextTransport('preference-controller-secret')),
+            preferenceProvider: new CacheDatatablePreferenceProvider(new ArrayAdapter(), 3600),
+            scopeResolver: new DatatablePreferenceScopeResolver(new RequestStack(), new ControllerPreferenceIdentityResolver()),
+            sanitizer: new DatatablePreferenceSanitizer(100),
+            stateSerializer: new DatatableStateUrlSerializer(),
+            csrfTokenManager: new ControllerPreferenceCsrfTokenManager(),
+        );
+
+        $response = $controller->reset($this->createRequest('DELETE'), 'orders');
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertStringContainsString('"code":"not_found"', (string) $response->getContent());
+    }
+
     /**
      * @param array<string, mixed>|null $payload
      */
