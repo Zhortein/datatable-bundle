@@ -4411,16 +4411,16 @@
         },
         {
             "name": "phpstan/phpstan-doctrine",
-            "version": "2.1.2",
+            "version": "2.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-doctrine.git",
-                "reference": "54d759477ffdd095facf2d193fc91ad7a6733c6a"
+                "reference": "c2b97f70ea0661b34926b3375a6bc900d66988b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-doctrine/zipball/54d759477ffdd095facf2d193fc91ad7a6733c6a",
-                "reference": "54d759477ffdd095facf2d193fc91ad7a6733c6a",
+                "url": "https://api.github.com/repos/phpstan/phpstan-doctrine/zipball/c2b97f70ea0661b34926b3375a6bc900d66988b5",
+                "reference": "c2b97f70ea0661b34926b3375a6bc900d66988b5",
                 "shasum": ""
             },
             "require": {
@@ -4482,23 +4482,23 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-doctrine/issues",
-                "source": "https://github.com/phpstan/phpstan-doctrine/tree/2.1.2"
+                "source": "https://github.com/phpstan/phpstan-doctrine/tree/2.1.6"
             },
-            "time": "2026-11-06T19:55:47+00:00",
-            "published-time": "2026-11-06T19:56:31+00:00"
+            "time": "2026-12-07T13:43:22+00:00",
+            "published-time": "2026-12-07T13:51:15+00:00"
         },
         {
             "name": "phpstan/phpstan-phpunit",
-            "version": "2.1.6",
+            "version": "2.1.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-phpunit.git",
-                "reference": "80d6e8edd4d0e24c7dea617b9f6eedf2ed3f5099"
+                "reference": "23501e313a071323b92c8d101cb318af423d07d6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/80d6e8edd4d0e24c7dea617b9f6eedf2ed3f5099",
-                "reference": "80d6e8edd4d0e24c7dea617b9f6eedf2ed3f5099",
+                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/23501e313a071323b92c8d101cb318af423d07d6",
+                "reference": "23501e313a071323b92c8d101cb318af423d07d6",
                 "shasum": ""
             },
             "require": {
@@ -4541,10 +4541,10 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-phpunit/issues",
-                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.6"
+                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.7"
             },
-            "time": "2026-12-01T08:02:02+00:00",
-            "published-time": "2026-12-01T08:03:38+00:00"
+            "time": "2026-12-03T11:58:11+00:00",
+            "published-time": "2026-12-03T11:59:49+00:00"
         },
         {
             "name": "phpstan/phpstan-strict-rules",
