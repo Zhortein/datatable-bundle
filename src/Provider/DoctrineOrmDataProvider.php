@@ -871,7 +871,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
                 continue;
             }
 
-            $comparison = DoctrineSearchComparison::of($doctrineType);
+            $comparison = DoctrineSearchComparison::of($doctrineType, $entityManager->getConnection()->getConfiguration());
             $value = $comparison?->parameter($searchQuery);
 
             if (null === $comparison || null === $value) {

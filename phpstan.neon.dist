@@ -26,6 +26,19 @@ parameters:
             identifier: function.alreadyNarrowedType
             path: tests/Functional/Kernel/TestKernel.php
             reportUnmatched: false
+        # The global search detects the type provider of a connection, always present from DBAL 4.6 and absent before.
+        -
+            identifier: function.alreadyNarrowedType
+            path: src/Doctrine/DoctrineSearchComparison.php
+            reportUnmatched: false
+        -
+            identifier: method.nonObject
+            path: src/Doctrine/DoctrineSearchComparison.php
+            reportUnmatched: false
+        -
+            identifier: method.notFound
+            path: tests/Unit/Doctrine/DoctrineSearchComparisonTest.php
+            reportUnmatched: false
 
     symfony:
         containerXmlPath: null

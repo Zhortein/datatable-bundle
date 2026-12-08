@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zhortein\DatatableBundle\Doctrine;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -41,7 +42,9 @@ final readonly class DoctrineFieldTypeGuesser
             throw new \InvalidArgumentException(sprintf('Doctrine metadata for class "%s" must be an ORM class metadata instance.', $entityClass));
         }
 
-        return $this->guessFromMetadata($metadata, $fieldName);
+        $configuration = $manager instanceof EntityManagerInterface ? $manager->getConnection()->getConfiguration() : null;
+
+        return $this->guessFromMetadata($metadata, $fieldName, $configuration);
     }
 
     public function guessForDefinition(DatatableDefinition $definition, string $fieldName): DoctrineFieldType
@@ -66,13 +69,13 @@ final readonly class DoctrineFieldTypeGuesser
             alias: $reference->getAlias(),
         );
 
-        return $this->guessFromMetadata($metadata, $reference->getField());
+        return $this->guessFromMetadata($metadata, $reference->getField(), $manager->getConnection()->getConfiguration());
     }
 
     /**
      * @param ClassMetadata<object> $metadata
      */
-    private function guessFromMetadata(ClassMetadata $metadata, string $fieldName): DoctrineFieldType
+    private function guessFromMetadata(ClassMetadata $metadata, string $fieldName, ?Configuration $configuration): DoctrineFieldType
     {
         if (!$metadata->hasField($fieldName)) {
             throw new \InvalidArgumentException(sprintf('Field "%s" does not exist on Doctrine entity "%s".', $fieldName, $metadata->getName()));
@@ -90,7 +93,7 @@ final readonly class DoctrineFieldTypeGuesser
             fieldName: $fieldName,
             doctrineType: $doctrineType,
             cellType: $this->mapDoctrineTypeToCellType($doctrineType, $enumClass),
-            searchable: null !== DoctrineSearchComparison::of($doctrineType),
+            searchable: null !== DoctrineSearchComparison::of($doctrineType, $configuration),
             sortable: $this->isSortableDoctrineType($doctrineType),
             enumClass: $enumClass,
         );

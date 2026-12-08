@@ -1,0 +1,1 @@
+- Fixed the global search resolving a Doctrine type through the global registry, which DBAL 4.6 deprecates. It now reads the type provider of the connection, so that a type a connection alone declares is searched as its class tells.
