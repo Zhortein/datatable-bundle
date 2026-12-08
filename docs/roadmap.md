@@ -1570,6 +1570,11 @@ Delivered in `2.4.0`:
 - computed columns searched through the fields they name, a GUID field matched
   whole and custom text types searched.
 
+Delivered in `2.5.0`:
+
+- the rows and exports of a datatable kept for the permission its definition
+  names, and Doctrine types resolved through the type provider of DBAL 4.6.
+
 Main outcome:
 
 ```text

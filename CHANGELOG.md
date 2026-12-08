@@ -8,6 +8,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.5.0] - 2026-12-08
+
+### Added
+
+- Added `DatatableDefinition::setPermission()`, the attribute a user must be granted to read the rows of the datatable. The fragment, child and export routes answer 403 to anyone else, and an asynchronous export is refused when submitted and when downloaded.
+
+### Fixed
+
+- Fixed the global search resolving a Doctrine type through the global registry, which DBAL 4.6 deprecates. It now reads the type provider of the connection, so that a type a connection alone declares is searched as its class tells.
+
 ## [2.4.0] - 2026-12-03
 
 ### Added
