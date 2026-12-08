@@ -37,7 +37,13 @@ parameters:
             reportUnmatched: false
         -
             identifier: method.notFound
-            path: tests/Unit/Doctrine/DoctrineSearchComparisonTest.php
+            paths:
+                - tests/Unit/Doctrine/DoctrineSearchComparisonTest.php
+                - tests/Functional/Doctrine/DoctrineConnectionTypesFunctionalTest.php
+            reportUnmatched: false
+        -
+            identifier: argument.type
+            path: tests/Functional/Doctrine/DoctrineConnectionTypesFunctionalTest.php
             reportUnmatched: false
 
     symfony:
