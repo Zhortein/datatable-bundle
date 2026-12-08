@@ -30,6 +30,8 @@ use Zhortein\DatatableBundle\Factory\DatatableRequestFactory;
 use Zhortein\DatatableBundle\Provider\ArrayDataProvider;
 use Zhortein\DatatableBundle\Provider\DataProviderRegistry;
 use Zhortein\DatatableBundle\Registry\DatatableRegistry;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
+use Zhortein\DatatableBundle\Tests\Unit\Security\StubAuthorizationChecker;
 
 final class DatatableExportJobControllerTest extends TestCase
 {
@@ -119,6 +121,35 @@ final class DatatableExportJobControllerTest extends TestCase
         self::assertSame(2, $checker->calls);
     }
 
+    public function test_a_job_and_its_result_are_refused_to_a_user_who_is_not_granted_the_permission_of_the_datatable(): void
+    {
+        $authorizationChecker = new StubAuthorizationChecker(false);
+        $infrastructure = $this->createInfrastructure(permission: 'ROLE_EXPORT', authorizationChecker: $authorizationChecker);
+        $submitRequest = new Request(
+            query: ['mode' => 'full'],
+            server: ['HTTP_X_EXPORT_OWNER' => 'owner-1'],
+        );
+
+        $refused = $infrastructure->controller->submit($submitRequest, 'users');
+
+        self::assertSame(403, $refused->getStatusCode());
+        self::assertSame('authorization_denied', $this->decode($refused)['error']);
+        self::assertSame([], $infrastructure->dispatcher->identifiers);
+
+        $authorizationChecker->granted = true;
+        $infrastructure->controller->submit($submitRequest, 'users');
+        $this->completeStoredJob($infrastructure);
+        $authorizationChecker->granted = false;
+
+        $response = $infrastructure->controller->download(
+            new Request(server: ['HTTP_X_EXPORT_OWNER' => 'owner-1']),
+            'job_1234567890abcdef',
+        );
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('authorization_denied', $this->decode($response)['error']);
+    }
+
     public function test_completed_result_is_streamed_with_private_no_store_headers(): void
     {
         $infrastructure = $this->createInfrastructure();
@@ -195,13 +226,15 @@ final class DatatableExportJobControllerTest extends TestCase
 
     private function createInfrastructure(
         ?MutableJobAuthorizationChecker $checker = null,
+        ?string $permission = null,
+        ?StubAuthorizationChecker $authorizationChecker = null,
     ): JobControllerInfrastructure {
         $repository = new InMemoryExportJobRepository();
         $storage = new InMemoryExportJobResultStorage(8);
         $clock = new FixedJobControllerClock(new \DateTimeImmutable('2026-07-28T08:00:00+00:00'));
         $dispatcher = new RecordingJobDispatcher();
         $checker ??= new MutableJobAuthorizationChecker(true);
-        $datatable = new JobControllerDatatable();
+        $datatable = new JobControllerDatatable($permission);
         $registry = new DatatableRegistry(
             new ServiceLocator([
                 'users' => static fn (): JobControllerDatatable => $datatable,
@@ -225,6 +258,7 @@ final class DatatableExportJobControllerTest extends TestCase
             identifierGenerator: new FixedJobIdentifierGenerator(),
             ownerResolver: new HeaderJobOwnerResolver(),
             dispatcher: $dispatcher,
+            permissionChecker: new DatatablePermissionChecker($authorizationChecker),
         );
 
         return new JobControllerInfrastructure(
@@ -329,9 +363,15 @@ final class FixedJobControllerClock implements ExportJobClockInterface
 
 final class JobControllerDatatable implements DatatableInterface
 {
+    public function __construct(
+        private readonly ?string $permission = null,
+    ) {
+    }
+
     public function buildDatatable(DatatableDefinition $definition): void
     {
         $definition
+            ->setPermission($this->permission)
             ->addColumn('e.email', label: 'Email')
             ->setOption(ArrayDataProvider::OPTION_ROWS, [
                 ['email' => 'alice@example.test'],

@@ -24,6 +24,8 @@ final class DatatableDefinition
 
     private ?string $translationDomain = null;
 
+    private ?string $permission = null;
+
     private DatatableContext $context;
 
     private ?ChildDatatableDefinition $childDatatable = null;
@@ -212,6 +214,21 @@ final class DatatableDefinition
     public function getTranslationDomain(): ?string
     {
         return $this->translationDomain;
+    }
+
+    /**
+     * Names the attribute a user must be granted to read the rows of the datatable, which anyone reads without one.
+     */
+    public function setPermission(?string $permission): self
+    {
+        $this->permission = $permission;
+
+        return $this;
+    }
+
+    public function getPermission(): ?string
+    {
+        return $this->permission;
     }
 
     public function setContext(DatatableContext $context): self

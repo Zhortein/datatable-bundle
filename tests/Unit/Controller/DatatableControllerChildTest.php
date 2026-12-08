@@ -9,6 +9,7 @@ use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Zhortein\DatatableBundle\Context\DatatableContext;
@@ -37,7 +38,9 @@ use Zhortein\DatatableBundle\Renderer\DatatableRenderer;
 use Zhortein\DatatableBundle\Renderer\DatatableSummaryRenderer;
 use Zhortein\DatatableBundle\Request\DatatableRequest;
 use Zhortein\DatatableBundle\Result\DatatableResult;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
 use Zhortein\DatatableBundle\Tests\Unit\Renderer\TranslatableRendererTestTrait;
+use Zhortein\DatatableBundle\Tests\Unit\Security\StubAuthorizationChecker;
 
 final class DatatableControllerChildTest extends TestCase
 {
@@ -114,6 +117,21 @@ final class DatatableControllerChildTest extends TestCase
         )->child(new Request($this->createCoordinates($transport)), 'order-lines');
     }
 
+    public function test_the_child_endpoint_refuses_a_user_who_is_not_granted_the_permission_of_its_datatable(): void
+    {
+        $transport = new DatatableContextTransport('controller-test-secret');
+
+        $this->expectException(AccessDeniedHttpException::class);
+        $this->expectExceptionMessage('The rows of datatable "order-lines" are not granted to the current user.');
+
+        $this->createController(
+            $transport,
+            new AllowAllChildDatatableAuthorizationChecker(),
+            permission: 'ROLE_ORDERS',
+            permissionAuthorizationChecker: new StubAuthorizationChecker(false),
+        )->child(new Request($this->createCoordinates($transport)), 'order-lines');
+    }
+
     public function test_signed_child_export_exposes_restored_context_to_export_authorization(): void
     {
         $transport = new DatatableContextTransport('controller-test-secret');
@@ -139,8 +157,10 @@ final class DatatableControllerChildTest extends TestCase
         DatatableContextTransport $transport,
         ChildDatatableAuthorizationCheckerInterface $authorizationChecker,
         ?DatatableExportAuthorizationCheckerInterface $exportAuthorizationChecker = null,
+        ?string $permission = null,
+        ?AuthorizationCheckerInterface $permissionAuthorizationChecker = null,
     ): DatatableController {
-        $datatable = new ChildEndpointDatatable();
+        $datatable = new ChildEndpointDatatable($permission);
         $registry = new DatatableRegistry(
             new ServiceLocator([
                 'order-lines' => static fn (): ChildEndpointDatatable => $datatable,
@@ -172,6 +192,7 @@ final class DatatableControllerChildTest extends TestCase
                 $authorizationChecker,
             ),
             exportAuthorizationChecker: $exportAuthorizationChecker,
+            permissionChecker: new DatatablePermissionChecker($permissionAuthorizationChecker),
         );
     }
 
@@ -212,9 +233,15 @@ final class DatatableControllerChildTest extends TestCase
 
 final class ChildEndpointDatatable implements DatatableInterface
 {
+    public function __construct(
+        private readonly ?string $permission = null,
+    ) {
+    }
+
     public function buildDatatable(DatatableDefinition $definition): void
     {
         $definition
+            ->setPermission($this->permission)
             ->setContext(new DatatableContext(['orderId' => null], ['orderId']))
             ->addColumn('orderId', label: 'Order identifier')
         ;

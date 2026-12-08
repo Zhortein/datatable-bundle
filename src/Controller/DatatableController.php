@@ -7,6 +7,7 @@ namespace Zhortein\DatatableBundle\Controller;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Zhortein\DatatableBundle\Context\DatatableContextRequestResolver;
 use Zhortein\DatatableBundle\Contract\DatatableExportAuthorizationCheckerInterface;
@@ -32,6 +33,7 @@ use Zhortein\DatatableBundle\Hierarchy\ChildDatatableRequestResolver;
 use Zhortein\DatatableBundle\Provider\DataProviderRegistry;
 use Zhortein\DatatableBundle\Renderer\DatatableRenderer;
 use Zhortein\DatatableBundle\Renderer\DatatableSummaryRenderer;
+use Zhortein\DatatableBundle\Security\DatatablePermissionChecker;
 
 final readonly class DatatableController
 {
@@ -49,6 +51,7 @@ final readonly class DatatableController
         private ?TranslatorInterface $translator = null,
         private int $exportBatchSize = 500,
         private ?ExportCancellationInterface $exportCancellation = null,
+        private ?DatatablePermissionChecker $permissionChecker = null,
     ) {
         if ($this->exportBatchSize < 1) {
             throw new \InvalidArgumentException('The export batch size must be greater than or equal to 1.');
@@ -58,6 +61,7 @@ final readonly class DatatableController
     public function fragments(Request $request, string $name): JsonResponse
     {
         $definition = $this->definitionFactory->create($name);
+        $this->denyAccessUnlessGranted($definition);
         [$instance, $childRequest] = $this->resolveContext($request, $definition);
         $datatableRequest = $this->requestFactory->createFromRequest($request, $definition);
         $provider = $this->providerRegistry->resolve($definition);
@@ -92,6 +96,7 @@ final readonly class DatatableController
     public function export(Request $request, string $name, string $format = 'csv'): Response
     {
         $definition = $this->definitionFactory->create($name);
+        $this->denyAccessUnlessGranted($definition);
         [$instance, $childRequest] = $this->resolveContext($request, $definition);
         $datatableRequest = $this->requestFactory->createFromRequest($request, $definition);
         $exportFormat = ExportFormat::fromString($format);
@@ -242,6 +247,7 @@ final readonly class DatatableController
         }
 
         $definition = $this->definitionFactory->create($name);
+        $this->denyAccessUnlessGranted($definition);
         $childRequest = $this->childRequestResolver->resolve($request, $definition);
 
         $response = new Response($this->renderer->render($definition, [
@@ -253,6 +259,13 @@ final readonly class DatatableController
         $response->headers->addCacheControlDirective('no-store');
 
         return $response;
+    }
+
+    private function denyAccessUnlessGranted(DatatableDefinition $definition): void
+    {
+        if (!($this->permissionChecker ?? new DatatablePermissionChecker())->isGranted($definition)) {
+            throw new AccessDeniedHttpException(sprintf('The rows of datatable "%s" are not granted to the current user.', $definition->getName()));
+        }
     }
 
     /**

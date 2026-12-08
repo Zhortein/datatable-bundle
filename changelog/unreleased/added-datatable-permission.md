@@ -1,0 +1,1 @@
+- Added `DatatableDefinition::setPermission()`, the attribute a user must be granted to read the rows of the datatable. The fragment, child and export routes answer 403 to anyone else, and an asynchronous export is refused when submitted and when downloaded.
