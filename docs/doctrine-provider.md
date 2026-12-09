@@ -253,6 +253,33 @@ Searchable columns participate in the global search, as do the fields a computed
 
 A field of any other type, such as JSON, a date or a boolean, is skipped. Named in `searchFields`, it fails when the definition is built, as does a field that does not exist.
 
+An application widens the search with its own, such as a full-text search or a phone number read as it is dialled: a row matches the comparisons above or the condition of one of its searches. The datatable, a service, receives its search by injection:
+
+```php
+use Doctrine\ORM\QueryBuilder;
+use Zhortein\DatatableBundle\Contract\DoctrineSearchInterface;
+
+final class PhoneSearch implements DoctrineSearchInterface
+{
+    public function condition(QueryBuilder $queryBuilder, array $fields, string $query, string $parameter): ?string
+    {
+        $digits = preg_replace('/\D/', '', $query);
+
+        if ('' === $digits) {
+            return null; // the query cannot match a phone number
+        }
+
+        $queryBuilder->setParameter($parameter, '%'.$digits.'%');
+
+        return implode(' OR ', array_map(static fn (string $field): string => sprintf('%s LIKE :%s', $field, $parameter), $fields));
+    }
+}
+
+$definition->addSearch($this->phoneSearch, ['e.phone']);
+```
+
+The search receives the DQL paths of the fields it names, and binds its parameters under names starting with the one it is given.
+
 ## Sorting
 
 Columns marked as `sortable: true` can be sorted by clicking the header.

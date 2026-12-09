@@ -6,10 +6,12 @@ namespace Zhortein\DatatableBundle\Tests\Functional\Doctrine;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Zhortein\DatatableBundle\Contract\DoctrineSearchInterface;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
 use Zhortein\DatatableBundle\Provider\DoctrineOrmDataProvider;
 use Zhortein\DatatableBundle\Request\DatatableRequest;
@@ -104,6 +106,38 @@ final class DoctrineGlobalSearchFunctionalTest extends FunctionalTestCase
         ], array_column($result->getRows(), 'e_email'));
     }
 
+    public function test_it_widens_the_search_with_a_search_of_the_application(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+
+        $definition = $this->createDefinition()->addSearch($this->createLettersSearch(), ['e.displayName']);
+
+        $result = $this->createProvider()->getData(
+            $definition,
+            DatatableRequest::create(searchQuery: 'a-l-i-c-e', pageSize: 10),
+        );
+
+        self::assertSame(3, $result->getTotalItems());
+        self::assertSame(1, $result->getFilteredItems());
+        self::assertSame([
+            'alice@example.test',
+        ], array_column($result->getRows(), 'e_email'));
+    }
+
+    public function test_it_finds_nothing_when_no_search_can_match_the_query(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+
+        $definition = $this->createDefinitionWithNonSearchableEmail()->addSearch($this->createLettersSearch(), ['e.displayName']);
+
+        $result = $this->createProvider()->getData(
+            $definition,
+            DatatableRequest::create(searchQuery: '42', pageSize: 10),
+        );
+
+        self::assertSame(0, $result->getFilteredItems());
+    }
+
     #[After]
     protected function cleanupDoctrine(): void
     {
@@ -130,6 +164,27 @@ final class DoctrineGlobalSearchFunctionalTest extends FunctionalTestCase
         self::assertInstanceOf(\Doctrine\Persistence\ManagerRegistry::class, $managerRegistry);
 
         return new DoctrineOrmDataProvider($managerRegistry);
+    }
+
+    /**
+     * Matches a field equal to the letters of the query, which a query holding none cannot match.
+     */
+    private function createLettersSearch(): DoctrineSearchInterface
+    {
+        return new class implements DoctrineSearchInterface {
+            public function condition(QueryBuilder $queryBuilder, array $fields, string $query, string $parameter): ?string
+            {
+                $letters = strtolower((string) preg_replace('/[^a-z]/i', '', $query));
+
+                if ('' === $letters) {
+                    return null;
+                }
+
+                $queryBuilder->setParameter($parameter, $letters);
+
+                return sprintf('LOWER(%s) = :%s', $fields[0], $parameter);
+            }
+        };
     }
 
     private function createDefinition(): DatatableDefinition
