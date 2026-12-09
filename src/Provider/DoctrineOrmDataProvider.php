@@ -883,6 +883,18 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
             $queryBuilder->setParameter($parameterName, $value);
         }
 
+        foreach ($definition->getSearches() as ['search' => $search, 'fields' => $fields]) {
+            $paths = array_map(
+                fn (string $field): string => $this->fieldReferenceResolver->normalize($field, $definition)->toString(),
+                $fields,
+            );
+            $condition = $search->condition($queryBuilder, $paths, $searchQuery, sprintf('datatable_search_%d', $parameterIndex++));
+
+            if (null !== $condition) {
+                $expressions[] = $condition;
+            }
+        }
+
         if ([] === $expressions) {
             $queryBuilder->andWhere('1 = 0');
 

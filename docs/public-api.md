@@ -69,6 +69,7 @@ Applications may implement or decorate these contracts:
 - `Contract\ChildDatatableAuthorizationCheckerInterface`;
 - `Contract\DataProviderInterface`;
 - `Contract\DatatableExportAuthorizationCheckerInterface`;
+- `Contract\DoctrineSearchInterface`;
 - `Contract\ExportRowCountProviderInterface`;
 - `Contract\ExportWriterInterface`;
 - `Contract\ExportCancellationInterface`;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zhortein\DatatableBundle\Definition;
 
 use Zhortein\DatatableBundle\Context\DatatableContext;
+use Zhortein\DatatableBundle\Contract\DoctrineSearchInterface;
 use Zhortein\DatatableBundle\Enum\ActionIconPosition;
 use Zhortein\DatatableBundle\Enum\AggregateFunction;
 use Zhortein\DatatableBundle\Enum\ExportFormat;
@@ -99,6 +100,11 @@ final class DatatableDefinition
      * @var array<string, mixed>
      */
     private array $defaultRenderOptions = [];
+
+    /**
+     * @var list<array{search: DoctrineSearchInterface, fields: non-empty-list<string>}>
+     */
+    private array $searches = [];
 
     /**
      * @var list<string>|null
@@ -379,6 +385,26 @@ final class DatatableDefinition
             static fn (ColumnDefinition $column): array => $column->getSearchFields(),
             array_values($this->columns),
         ));
+    }
+
+    /**
+     * Widens the global search of a Doctrine datatable with a search of the application on these fields.
+     *
+     * @param non-empty-list<string> $fields
+     */
+    public function addSearch(DoctrineSearchInterface $search, array $fields): self
+    {
+        $this->searches[] = ['search' => $search, 'fields' => $fields];
+
+        return $this;
+    }
+
+    /**
+     * @return list<array{search: DoctrineSearchInterface, fields: non-empty-list<string>}>
+     */
+    public function getSearches(): array
+    {
+        return $this->searches;
     }
 
     /**
