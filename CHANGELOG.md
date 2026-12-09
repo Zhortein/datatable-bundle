@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.6.1] - 2026-12-09
+
+### Fixed
+
+- Fixed the exports of a Doctrine datatable that asks for its entities through `setEntitySources()`: their rows had no source, and a resolver reading it failed. Each exported row now receives its entity, loaded batch by batch.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added

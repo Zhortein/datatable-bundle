@@ -1583,6 +1583,10 @@ Delivered in `2.6.0`:
 
 - the global search of a Doctrine datatable widened by the searches of the application, such as a full-text search.
 
+Delivered in `2.6.1`:
+
+- the entities a Doctrine datatable asks for given to its exported rows, as to the rows it lists.
+
 Main outcome:
 
 ```text
