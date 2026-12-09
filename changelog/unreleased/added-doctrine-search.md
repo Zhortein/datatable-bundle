@@ -1,1 +1,0 @@
-- Added `DatatableDefinition::addSearch()` and `DoctrineSearchInterface`, a search of the application that widens the global search of a Doctrine datatable on the fields it names, such as a full-text search or a phone number read as it is dialled.

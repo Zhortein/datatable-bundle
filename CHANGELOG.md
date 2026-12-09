@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.6.0] - 2026-12-09
+
+### Added
+
+- Added `DatatableDefinition::addSearch()` and `DoctrineSearchInterface`, a search of the application that widens the global search of a Doctrine datatable on the fields it names, such as a full-text search or a phone number read as it is dialled.
+
 ## [2.5.1] - 2026-12-08
 
 ### Fixed

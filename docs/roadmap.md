@@ -1579,6 +1579,10 @@ Delivered in `2.5.1`:
 
 - a 404 from every endpoint of a datatable whose address names none.
 
+Delivered in `2.6.0`:
+
+- the global search of a Doctrine datatable widened by the searches of the application, such as a full-text search.
+
 Main outcome:
 
 ```text
