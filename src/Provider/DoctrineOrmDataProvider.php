@@ -94,10 +94,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         $sources = [];
 
         if ($definition->hasEntitySources()) {
-            /** @var list<int|string> $identifiers */
-            $identifiers = array_column($rows, self::SOURCE_IDENTIFIER_ALIAS);
-            $sources = $this->loadEntitySources($entityManager, $entityClass, $definition, $identifiers);
-            $rows = array_map(static fn (array $row): array => array_diff_key($row, [self::SOURCE_IDENTIFIER_ALIAS => true]), $rows);
+            ['rows' => $rows, 'sources' => $sources] = $this->separateEntitySources($entityManager, $entityClass, $definition, $rows);
         }
 
         $totalItems = $this->countRows($entityManager, $entityClass, $definition);
@@ -180,12 +177,18 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
                 return;
             }
 
-            foreach ($rows as $row) {
+            $sources = [];
+
+            if ($definition->hasEntitySources()) {
+                ['rows' => $rows, 'sources' => $sources] = $this->separateEntitySources($entityManager, $entityClass, $definition, $rows);
+            }
+
+            foreach ($rows as $index => $row) {
                 if ($context->isCancelled()) {
                     return;
                 }
 
-                yield new ExportRow($row);
+                yield new ExportRow($row, $sources[$index] ?? null);
             }
 
             $loadedRows = count($rows);
@@ -276,10 +279,6 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
             request: $request,
         );
 
-        if ($definition->hasEntitySources()) {
-            $queryBuilder->addSelect(sprintf('%s AS %s', $this->getSourceIdentifierField($entityManager, $entityClass), self::SOURCE_IDENTIFIER_ALIAS));
-        }
-
         /** @var list<array<string, mixed>> $rows */
         $rows = $queryBuilder->getQuery()->getArrayResult();
 
@@ -317,6 +316,25 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
 
             return $row;
         }, $rows);
+    }
+
+    /**
+     * Takes the identifier of its entity out of each row, and gives the entities in the order of the rows.
+     *
+     * @param class-string               $entityClass
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return array{rows: list<array<string, mixed>>, sources: list<object|null>}
+     */
+    private function separateEntitySources(EntityManagerInterface $entityManager, string $entityClass, DatatableDefinition $definition, array $rows): array
+    {
+        /** @var list<int|string> $identifiers */
+        $identifiers = array_column($rows, self::SOURCE_IDENTIFIER_ALIAS);
+
+        return [
+            'rows' => array_map(static fn (array $row): array => array_diff_key($row, [self::SOURCE_IDENTIFIER_ALIAS => true]), $rows),
+            'sources' => $this->loadEntitySources($entityManager, $entityClass, $definition, $identifiers),
+        ];
     }
 
     /**
@@ -410,6 +428,10 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
 
         if ([] === $columns) {
             $queryBuilder->select(sprintf('%s.id AS id', self::MAIN_ALIAS));
+        }
+
+        if ($definition->hasEntitySources()) {
+            $queryBuilder->addSelect(sprintf('%s AS %s', $this->getSourceIdentifierField($entityManager, $entityClass), self::SOURCE_IDENTIFIER_ALIAS));
         }
 
         $identifierFields = $this->getIdentifierFields($entityManager, $entityClass);

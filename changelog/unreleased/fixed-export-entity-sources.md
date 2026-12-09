@@ -1,0 +1,1 @@
+- Fixed the exports of a Doctrine datatable that asks for its entities through `setEntitySources()`: their rows had no source, and a resolver reading it failed. Each exported row now receives its entity, loaded batch by batch.
