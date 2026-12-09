@@ -12,6 +12,8 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
+use Zhortein\DatatableBundle\Export\ConnectionAbortedExportCancellation;
+use Zhortein\DatatableBundle\Export\ExportStreamContext;
 use Zhortein\DatatableBundle\Provider\DoctrineOrmDataProvider;
 use Zhortein\DatatableBundle\Request\DatatableRequest;
 use Zhortein\DatatableBundle\Tests\Functional\Fixtures\Entity\DoctrineOrganization;
@@ -45,6 +47,25 @@ final class DoctrineEntitySourcesFunctionalTest extends FunctionalTestCase
         self::assertInstanceOf(PersistentCollection::class, $users);
         self::assertTrue($users->isInitialized());
         self::assertCount(2, $users);
+    }
+
+    public function test_it_attaches_each_exported_row_its_entity_batch_by_batch(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+
+        $rows = iterator_to_array($this->createProvider()->streamExportRows(
+            $this->createDefinition()->setEntitySources(),
+            DatatableRequest::create()->withoutPagination(),
+            new ExportStreamContext(batchSize: 2, expectedRowCount: 3, cancellation: new ConnectionAbortedExportCancellation()),
+        ), false);
+
+        self::assertCount(3, $rows);
+
+        foreach ($rows as $row) {
+            $source = $row->getSource();
+            self::assertInstanceOf(DoctrineOrganization::class, $source);
+            self::assertSame(['e_name' => $source->getName()], $row->getValues());
+        }
     }
 
     public function test_it_attaches_no_source_unless_asked(): void

@@ -91,8 +91,9 @@ $definition
 
 Every dependency must remain in the scalar projection as a regular column. A computed column is non-sortable because its resolver cannot be translated into DQL, and the global search reads only the fields it names in `searchFields`.
 
-The Doctrine provider does not hydrate the root entity as a cell source. This
-is deliberate: custom templates receive the selected scalar row and `source =
+The Doctrine provider does not hydrate the root entity as a cell source unless
+the definition asks for it ([entity sources](#entity-sources)). This is
+deliberate: custom templates receive the selected scalar row and `source =
 null`, so traversing a lazy association cannot introduce one hidden query per
 row.
 
@@ -196,7 +197,7 @@ $definition
 
 The `USER_EDIT` voter then receives the `User`, its roles already loaded: reading them queries nothing more. A cell template or resolver reads the same entity as `cell.source`. List every association the voter or a template reads, since any other is loaded once per row.
 
-The entity needs a single identifier field. Exports keep scalar projections and attach no source.
+The entity needs a single identifier field. An export attaches the entities the same way, one query per batch, so that a resolver exports what its cell shows. They stay in the entity manager until the export ends.
 
 ## Filtering
 
