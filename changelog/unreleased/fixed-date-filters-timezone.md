@@ -1,0 +1,1 @@
+- Fixed the date filters of a list that stores its times in UTC and shows them in a local timezone: the new `timezone` option names the timezone a filter reads its days in, and the date and time cells are shown and exported in. Without it, nothing changes.

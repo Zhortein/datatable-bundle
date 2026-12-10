@@ -33,15 +33,20 @@ final readonly class XlsxExportWriter implements ExportWriterInterface, Streamin
 
     private ExportValueNormalizer $valueNormalizer;
 
+    /**
+     * @param string|null $timezone the timezone a date and time is written in, its own one when null
+     */
     public function __construct(
         private ExportableColumnResolver $columnResolver = new ExportableColumnResolver(),
         ?CellContextFactory $cellContextFactory = null,
         private ExportColumnLabelResolver $columnLabelResolver = new ExportColumnLabelResolver(),
         ?EnumPresentationResolverInterface $enumPresentationResolver = null,
+        ?string $timezone = null,
     ) {
         $this->valueNormalizer = new ExportValueNormalizer(
             $cellContextFactory ?? new CellContextFactory(),
             $enumPresentationResolver ?? new DefaultEnumPresentationResolver(),
+            $timezone,
         );
     }
 

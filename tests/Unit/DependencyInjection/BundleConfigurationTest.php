@@ -18,17 +18,21 @@ use Zhortein\DatatableBundle\Contract\ExportJobOwnerResolverInterface;
 use Zhortein\DatatableBundle\Contract\ExportJobRepositoryInterface;
 use Zhortein\DatatableBundle\Contract\ExportJobResultStorageInterface;
 use Zhortein\DatatableBundle\Contract\ThemeInterface;
+use Zhortein\DatatableBundle\DateTime\DefaultDateTimeFormatter;
 use Zhortein\DatatableBundle\Export\AllowAllDatatableExportAuthorizationChecker;
 use Zhortein\DatatableBundle\Export\ConnectionAbortedExportCancellation;
+use Zhortein\DatatableBundle\Export\CsvExportWriter;
 use Zhortein\DatatableBundle\Export\ExportLimitResolver;
 use Zhortein\DatatableBundle\Export\Job\InMemoryExportJobRepository;
 use Zhortein\DatatableBundle\Export\Job\InMemoryExportJobResultStorage;
 use Zhortein\DatatableBundle\Export\Job\NullExportJobOwnerResolver;
 use Zhortein\DatatableBundle\Export\Job\UnavailableExportJobDispatcher;
+use Zhortein\DatatableBundle\Export\XlsxExportWriter;
 use Zhortein\DatatableBundle\Preference\CacheDatatablePreferenceProvider;
 use Zhortein\DatatableBundle\Preference\DatatablePreferenceProviderInterface;
 use Zhortein\DatatableBundle\Preference\NullDatatablePreferenceIdentityResolver;
 use Zhortein\DatatableBundle\Preference\NullDatatablePreferenceProvider;
+use Zhortein\DatatableBundle\Provider\DoctrineOrmDataProvider;
 use Zhortein\DatatableBundle\Theme\BootstrapTheme;
 use Zhortein\DatatableBundle\Theme\ThemeRegistry;
 use Zhortein\DatatableBundle\ZhorteinDatatableBundle;
@@ -280,6 +284,37 @@ final class BundleConfigurationTest extends TestCase
 
         $this->loadBundleConfiguration([
             'default_theme' => 42,
+        ]);
+    }
+
+    public function test_it_gives_its_timezone_to_the_date_formatter_the_doctrine_provider_and_the_export_writers(): void
+    {
+        $container = $this->loadBundleConfiguration([
+            'timezone' => 'Europe/Paris',
+        ]);
+
+        self::assertSame('Europe/Paris', $container->getParameter('zhortein_datatable.timezone'));
+
+        foreach ([DefaultDateTimeFormatter::class, DoctrineOrmDataProvider::class, CsvExportWriter::class, XlsxExportWriter::class] as $service) {
+            self::assertSame('%zhortein_datatable.timezone%', $container->getDefinition($service)->getArgument('$timezone'), $service);
+        }
+    }
+
+    public function test_it_accepts_any_timezone_php_reads(): void
+    {
+        $container = $this->loadBundleConfiguration([
+            'timezone' => '+01:00',
+        ]);
+
+        self::assertSame('+01:00', $container->getParameter('zhortein_datatable.timezone'));
+    }
+
+    public function test_it_rejects_an_unknown_timezone(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->loadBundleConfiguration([
+            'timezone' => 'Paris',
         ]);
     }
 

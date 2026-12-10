@@ -54,6 +54,9 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
 
     private DoctrineExpressionApplier $expressionApplier;
 
+    /**
+     * @param string|null $timezone the timezone a date filter names its days in, PHP's default one when null
+     */
     public function __construct(
         private ManagerRegistry $managerRegistry,
         ?DoctrineFieldReferenceResolver $fieldReferenceResolver = null,
@@ -62,6 +65,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         ?DoctrinePaginationApplier $paginationApplier = null,
         ?DoctrineCountExpressionFactory $countExpressionFactory = null,
         ?DoctrineExpressionApplier $expressionApplier = null,
+        private ?string $timezone = null,
     ) {
         $this->fieldReferenceResolver = $fieldReferenceResolver ?? new DoctrineFieldReferenceResolver();
         $this->fieldMetadataResolver = $fieldMetadataResolver ?? new DoctrineFieldMetadataResolver();
@@ -71,6 +75,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         $this->expressionApplier = $expressionApplier ?? new DoctrineExpressionApplier(
             fieldReferenceResolver: $this->fieldReferenceResolver,
             fieldMetadataResolver: $this->fieldMetadataResolver,
+            timezone: $timezone,
         );
     }
 
@@ -764,7 +769,7 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
         mixed $value,
         ?string $columnType,
     ): void {
-        $day = DoctrineDayRange::fromValue($value, $columnType);
+        $day = DoctrineDayRange::fromValue($value, $columnType, $this->timezone);
 
         if (null === $day) {
             return;
@@ -787,8 +792,8 @@ final readonly class DoctrineOrmDataProvider implements DataProviderInterface, E
             return;
         }
 
-        $from = DoctrineDayRange::fromValue($value['from'] ?? null, $columnType);
-        $to = DoctrineDayRange::fromValue($value['to'] ?? null, $columnType);
+        $from = DoctrineDayRange::fromValue($value['from'] ?? null, $columnType, $this->timezone);
+        $to = DoctrineDayRange::fromValue($value['to'] ?? null, $columnType, $this->timezone);
 
         if (null !== $from) {
             $start = $from->bindStart($queryBuilder, $parameterName.'_from');

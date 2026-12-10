@@ -186,7 +186,9 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$maxPageSize', param('zhortein_datatable.max_page_size'))
     ;
 
-    $services->set(DefaultDateTimeFormatter::class);
+    $services->set(DefaultDateTimeFormatter::class)
+        ->arg('$timezone', param('zhortein_datatable.timezone'))
+    ;
 
     $services->alias(DateTimeFormatterInterface::class, DefaultDateTimeFormatter::class);
 
@@ -281,6 +283,7 @@ return static function (ContainerConfigurator $container): void {
 
         $services
             ->set(DoctrineOrmDataProvider::class)
+            ->arg('$timezone', param('zhortein_datatable.timezone'))
             ->tag('zhortein_datatable.data_provider', [
                 'name' => DoctrineOrmDataProvider::PROVIDER_NAME,
             ])
@@ -339,6 +342,7 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$enclosure', param('zhortein_datatable.export.csv.enclosure'))
         ->arg('$escape', param('zhortein_datatable.export.csv.escape'))
         ->arg('$withBom', param('zhortein_datatable.export.csv.bom'))
+        ->arg('$timezone', param('zhortein_datatable.timezone'))
         ->tag('zhortein_datatable.export_writer', [
             'name' => CsvExportWriter::WRITER_NAME,
         ])
@@ -347,6 +351,7 @@ return static function (ContainerConfigurator $container): void {
     if (class_exists(Writer::class)) {
         $services
             ->set(XlsxExportWriter::class)
+            ->arg('$timezone', param('zhortein_datatable.timezone'))
             ->tag('zhortein_datatable.export_writer', [
                 'name' => XlsxExportWriter::WRITER_NAME,
             ])
