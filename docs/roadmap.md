@@ -1587,6 +1587,10 @@ Delivered in `2.6.1`:
 
 - the entities a Doctrine datatable asks for given to its exported rows, as to the rows it lists.
 
+Delivered in `2.6.2`:
+
+- a timezone the dates are shown and exported in, and the days of the date filters read in.
+
 Main outcome:
 
 ```text

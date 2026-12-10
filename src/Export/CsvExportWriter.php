@@ -28,6 +28,9 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
 
     private ExportValueNormalizer $valueNormalizer;
 
+    /**
+     * @param string|null $timezone the timezone a date and time is written in, its own one when null
+     */
     public function __construct(
         private string $delimiter = ',',
         private string $enclosure = '"',
@@ -37,6 +40,7 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
         ?CellContextFactory $cellContextFactory = null,
         private ExportColumnLabelResolver $columnLabelResolver = new ExportColumnLabelResolver(),
         ?EnumPresentationResolverInterface $enumPresentationResolver = null,
+        ?string $timezone = null,
     ) {
         if (1 !== strlen($this->delimiter)) {
             throw new \InvalidArgumentException('The CSV delimiter must be exactly one character.');
@@ -53,6 +57,7 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
         $this->valueNormalizer = new ExportValueNormalizer(
             $cellContextFactory ?? new CellContextFactory(),
             $enumPresentationResolver ?? new DefaultEnumPresentationResolver(),
+            $timezone,
         );
     }
 

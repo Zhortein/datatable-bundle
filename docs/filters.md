@@ -70,7 +70,7 @@ See [enum presentation](enum-presentation.md) for rich labels, badges and custom
 resolvers.
 
 ### Date / Date Range
-Date interprets a single date as a full-day range. Date range provides `from` and `to` inputs, both included as whole days, so a time of day on the `to` date still matches.
+Date interprets a single date as a full-day range. Date range provides `from` and `to` inputs, both included as whole days, so a time of day on the `to` date still matches. A day starts at midnight in the [`timezone`](configuration.md#timezone) of the configuration.
 Expected format: `Y-m-d`; any other value is ignored.
 
 ### Number / Number Range

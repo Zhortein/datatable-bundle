@@ -112,6 +112,7 @@ final class ZhorteinDatatableBundle extends AbstractBundle
             ->set('zhortein_datatable.search_enabled', $config['search_enabled'])
             ->set('zhortein_datatable.search_builder_enabled', $config['search_builder_enabled'])
             ->set('zhortein_datatable.icon_provider', $config['icon_provider'])
+            ->set('zhortein_datatable.timezone', $config['timezone'])
             ->set('zhortein_datatable.icons', $config['icons'] ?? [])
             ->set('zhortein_datatable.bootstrap.table_striped', $tableConfig['striped'])
             ->set('zhortein_datatable.bootstrap.table_hover', $tableConfig['hover'])
@@ -295,6 +296,14 @@ final class ZhorteinDatatableBundle extends AbstractBundle
                         ->useAttributeAsKey('name')
                         ->scalarPrototype()->end()
                     ->end()
+                    ->scalarNode('timezone')
+                        ->info('The timezone dates are shown and exported in, and date filters name their days in, PHP\'s default one when null.')
+                        ->defaultNull()
+                        ->validate()
+                            ->ifTrue(static fn (mixed $value): bool => null !== $value && !self::isTimezone($value))
+                            ->thenInvalid('%s is not a timezone.')
+                        ->end()
+                    ->end()
                     ->arrayNode('bootstrap')
                         ->addDefaultsIfNotSet()
                         ->children()
@@ -374,6 +383,24 @@ final class ZhorteinDatatableBundle extends AbstractBundle
         $name = preg_replace('/(?<!^)[A-Z]/', '-$0', $name) ?? $name;
 
         return strtolower($name);
+    }
+
+    /**
+     * Tells whether PHP reads a value as a timezone, an identifier, an abbreviation or an offset.
+     */
+    private static function isTimezone(mixed $value): bool
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+
+        try {
+            new \DateTimeZone($value);
+        } catch (\Exception) {
+            return false;
+        }
+
+        return true;
     }
 
     public function prependExtension(ContainerConfigurator $configurator, ContainerBuilder $container): void

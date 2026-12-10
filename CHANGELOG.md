@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.6.2] - 2026-12-10
+
+### Fixed
+
+- Fixed the date filters of a list that stores its times in UTC and shows them in a local timezone: the new `timezone` option names the timezone a filter reads its days in, and the date and time cells are shown and exported in. Without it, nothing changes.
+
 ## [2.6.1] - 2026-12-09
 
 ### Fixed

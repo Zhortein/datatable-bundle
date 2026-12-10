@@ -37,14 +37,15 @@ final readonly class DoctrineDayRange
      * The day a value names as a Y-m-d date, or null when it names none.
      *
      * @param string|null $columnType the Doctrine type of the column the day is compared with
+     * @param string|null $timezone   the timezone the day is read in, PHP's default one when null
      */
-    public static function fromValue(mixed $value, ?string $columnType): ?self
+    public static function fromValue(mixed $value, ?string $columnType, ?string $timezone = null): ?self
     {
         if (!is_string($value)) {
             return null;
         }
 
-        $start = \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $value);
+        $start = \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $value, null === $timezone ? null : new \DateTimeZone($timezone));
 
         if (!$start instanceof \DateTimeImmutable || $start->format(self::FORMAT) !== $value) {
             return null;
@@ -71,6 +72,11 @@ final readonly class DoctrineDayRange
 
     private function bind(QueryBuilder $queryBuilder, string $parameterName, \DateTimeImmutable $instant): string
     {
+        // A column without timezone holds the time as PHP reads it back, in its default timezone.
+        if (Types::DATETIME_IMMUTABLE === $this->parameterType) {
+            $instant = $instant->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        }
+
         $queryBuilder->setParameter($parameterName, $instant, $this->parameterType);
 
         return ':'.$parameterName;

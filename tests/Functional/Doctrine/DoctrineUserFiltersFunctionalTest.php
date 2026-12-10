@@ -89,6 +89,21 @@ final class DoctrineUserFiltersFunctionalTest extends FunctionalTestCase
         self::assertSame(['alice@example.test', 'bob@example.test'], array_column($result->getRows(), 'e_email'));
     }
 
+    public function test_it_reads_the_days_of_a_date_range_in_the_timezone_given(): void
+    {
+        $this->bootDoctrineAndLoadFixtures();
+
+        // Fourteen hours ahead of UTC, 12 June starts at 10:00 on 11 June in UTC.
+        $result = $this->createProvider('Pacific/Kiritimati')->getData(
+            $this->createDefinition(),
+            DatatableRequest::create(filters: [
+                'created' => ['from' => '2026-06-12', 'to' => '2026-06-12'],
+            ]),
+        );
+
+        self::assertSame(['bob@example.test', 'charlie@example.test'], array_column($result->getRows(), 'e_email'));
+    }
+
     public function test_it_ignores_unknown_filter_input(): void
     {
         $this->bootDoctrineAndLoadFixtures();
@@ -124,13 +139,13 @@ final class DoctrineUserFiltersFunctionalTest extends FunctionalTestCase
         return TestKernel::class;
     }
 
-    private function createProvider(): DoctrineOrmDataProvider
+    private function createProvider(?string $timezone = null): DoctrineOrmDataProvider
     {
         $managerRegistry = self::getContainer()->get('doctrine');
 
         self::assertInstanceOf(\Doctrine\Persistence\ManagerRegistry::class, $managerRegistry);
 
-        return new DoctrineOrmDataProvider($managerRegistry);
+        return new DoctrineOrmDataProvider($managerRegistry, timezone: $timezone);
     }
 
     private function createDefinition(): DatatableDefinition

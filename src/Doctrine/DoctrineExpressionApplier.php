@@ -22,9 +22,13 @@ final class DoctrineExpressionApplier
 
     private int $parameterIndex = 0;
 
+    /**
+     * @param string|null $timezone the timezone a date-only value names its day in, PHP's default one when null
+     */
     public function __construct(
         private readonly DoctrineFieldReferenceResolver $fieldReferenceResolver = new DoctrineFieldReferenceResolver(),
         private readonly DoctrineFieldMetadataResolver $fieldMetadataResolver = new DoctrineFieldMetadataResolver(),
+        private readonly ?string $timezone = null,
     ) {
     }
 
@@ -258,7 +262,7 @@ final class DoctrineExpressionApplier
             return $this->createDayBetweenExpression($queryBuilder, $field, $parameterName, $start, $end, $columnType);
         }
 
-        $day = DoctrineDayRange::fromValue($condition->value, $columnType);
+        $day = DoctrineDayRange::fromValue($condition->value, $columnType, $this->timezone);
 
         if (null === $day) {
             return null;
@@ -293,8 +297,8 @@ final class DoctrineExpressionApplier
         mixed $end,
         ?string $columnType,
     ): ?object {
-        $firstDay = DoctrineDayRange::fromValue($start, $columnType);
-        $lastDay = DoctrineDayRange::fromValue($end, $columnType);
+        $firstDay = DoctrineDayRange::fromValue($start, $columnType, $this->timezone);
+        $lastDay = DoctrineDayRange::fromValue($end, $columnType, $this->timezone);
 
         if (null === $firstDay || null === $lastDay) {
             return null;

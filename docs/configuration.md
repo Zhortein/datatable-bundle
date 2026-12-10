@@ -20,6 +20,7 @@ zhortein_datatable:
     search_builder_enabled: false
     icon_provider: css
     icons: { }
+    timezone: null
     bootstrap:
         table:
             striped: true
@@ -288,6 +289,21 @@ zhortein_datatable:
         action_view: "fas fa-eye"
         action_edit: "fas fa-edit"
 ```
+
+## `timezone`
+
+Type: `string|null`
+
+Default: `null`, PHP's default timezone
+
+The timezone date and time cells are shown and exported in, and the one a `Date` or `DateRange` filter, simple or advanced, names its days in. An application that stores its times in UTC and shows them in a local timezone sets it, so that a filter on a day finds the rows shown on that day:
+
+```yaml
+zhortein_datatable:
+    timezone: Europe/Paris
+```
+
+A Doctrine column without timezone is compared as PHP reads it back, in its default timezone. A `date` or a `time` column keeps its value whatever the timezone. The array provider compares the day of a value in the value's own timezone.
 
 ## `bootstrap.table`
 
@@ -663,7 +679,8 @@ The default implementation:
 
 - uses the current Symfony request locale when available;
 - uses `IntlDateFormatter` when the PHP Intl extension is installed;
-- falls back to a deterministic PHP date format otherwise.
+- falls back to a deterministic PHP date format otherwise;
+- shows a date and time in the [`timezone`](#timezone) of the configuration when one is set.
 
 A `date` column shows its date alone and a `time` column its time alone, through
 `DatePartFormatterInterface`, which the default implementation also provides.
@@ -867,6 +884,6 @@ Not configurable yet:
 - per-provider defaults;
 - runtime selection of different themes per datatable;
 - date/time styles;
-- timezone strategy;
+- a timezone per user;
 - action defaults;
 - export options.

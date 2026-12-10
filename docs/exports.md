@@ -345,6 +345,8 @@ Both formats write a value by its type, whether the column declares one or not:
 | Boolean | `1` or `0` | boolean cell |
 | Array or other object | JSON, or its string for a `Stringable` | the same, as text |
 
+A date and time is written in the [`timezone`](configuration.md#timezone) of the configuration when one is set, a date or a time alone as it is.
+
 See [Cell Context and Computed Values](cell-context.md) for the resolver
 contract and [the complete example](examples/computed-cell.md).
 

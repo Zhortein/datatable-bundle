@@ -27,6 +27,35 @@ final class DoctrineDayRangeTest extends TestCase
         self::assertEquals(new \DateTimeImmutable('2026-07-01'), $queryBuilder->getParameter('end')?->getValue());
     }
 
+    public function test_it_reads_the_day_in_the_timezone_given_and_binds_it_as_php_reads_the_column(): void
+    {
+        $queryBuilder = new QueryBuilder($this->createMock(EntityManagerInterface::class));
+        // The day clocks go forward in Paris, which lasts 23 hours.
+        $day = DoctrineDayRange::fromValue('2026-03-29', Types::DATETIME_IMMUTABLE, 'Europe/Paris');
+
+        self::assertNotNull($day);
+        $day->bindStart($queryBuilder, 'start');
+        $day->bindNextDay($queryBuilder, 'end');
+        $start = $queryBuilder->getParameter('start')?->getValue();
+        $end = $queryBuilder->getParameter('end')?->getValue();
+        self::assertInstanceOf(\DateTimeImmutable::class, $start);
+        self::assertInstanceOf(\DateTimeImmutable::class, $end);
+        self::assertSame('2026-03-29T00:00:00+01:00', $start->setTimezone(new \DateTimeZone('Europe/Paris'))->format(\DATE_ATOM));
+        self::assertSame('2026-03-30T00:00:00+02:00', $end->setTimezone(new \DateTimeZone('Europe/Paris'))->format(\DATE_ATOM));
+        self::assertSame(date_default_timezone_get(), $start->getTimezone()->getName());
+    }
+
+    public function test_it_keeps_the_day_of_a_date_column_whatever_the_timezone(): void
+    {
+        $queryBuilder = new QueryBuilder($this->createMock(EntityManagerInterface::class));
+
+        DoctrineDayRange::fromValue('2026-06-30', Types::DATE_IMMUTABLE, 'Pacific/Kiritimati')?->bindStart($queryBuilder, 'start');
+
+        $start = $queryBuilder->getParameter('start')?->getValue();
+        self::assertInstanceOf(\DateTimeImmutable::class, $start);
+        self::assertSame('2026-06-30', $start->format('Y-m-d'));
+    }
+
     /**
      * @return iterable<string, array{string|null, string}>
      */

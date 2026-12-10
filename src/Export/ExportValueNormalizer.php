@@ -8,6 +8,7 @@ use Zhortein\DatatableBundle\Cell\CellContextFactory;
 use Zhortein\DatatableBundle\Contract\EnumPresentationResolverInterface;
 use Zhortein\DatatableBundle\Definition\ColumnDefinition;
 use Zhortein\DatatableBundle\Definition\DatatableDefinition;
+use Zhortein\DatatableBundle\Enum\CellType;
 
 /**
  * Reads the values a row exports, as a spreadsheet holds them whatever the format.
@@ -16,9 +17,13 @@ use Zhortein\DatatableBundle\Definition\DatatableDefinition;
  */
 final readonly class ExportValueNormalizer
 {
+    /**
+     * @param string|null $timezone the timezone a date and time is exported in, its own one when null
+     */
     public function __construct(
         private CellContextFactory $cellContextFactory,
         private EnumPresentationResolverInterface $enumPresentationResolver,
+        private ?string $timezone = null,
     ) {
     }
 
@@ -60,7 +65,8 @@ final readonly class ExportValueNormalizer
 
         return match (true) {
             null === $value, is_bool($value), is_int($value), is_string($value) => $value,
-            $value instanceof \DateTimeInterface, $value instanceof \DateInterval => $value,
+            $value instanceof \DateTimeInterface => $this->inTimezone($value, $column),
+            $value instanceof \DateInterval => $value,
             $value instanceof \BackedEnum => $value->value,
             $value instanceof \UnitEnum => $value->name,
             // A spreadsheet holds no number for them, and PHP 8.6 warns when it turns NAN into text by itself.
@@ -70,5 +76,17 @@ final readonly class ExportValueNormalizer
             $value instanceof \Stringable => (string) $value,
             default => json_encode($value, \JSON_THROW_ON_ERROR),
         };
+    }
+
+    /**
+     * Gives a date and time in the timezone of the export, a date or a time alone in its own, as the cells show them.
+     */
+    private function inTimezone(\DateTimeInterface $value, ColumnDefinition $column): \DateTimeInterface
+    {
+        if (null === $this->timezone || in_array(CellType::fromNullableString($column->getType()), [CellType::Date, CellType::Time], true)) {
+            return $value;
+        }
+
+        return \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone($this->timezone));
     }
 }

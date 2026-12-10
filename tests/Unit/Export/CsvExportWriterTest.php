@@ -280,6 +280,32 @@ final class CsvExportWriterTest extends TestCase
         self::assertSame("\"Birth date\",\"Available from\"\n2026-05-09,14:30:00\n", $response->getContent());
     }
 
+    public function test_it_writes_a_date_and_time_in_the_timezone_given_and_a_date_or_a_time_alone_as_it_is(): void
+    {
+        $utc = new \DateTimeZone('UTC');
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.createdAt', label: 'Created at')
+            ->addColumn('e.birthDate', label: 'Birth date', type: 'date')
+            ->addColumn('e.availableFrom', label: 'Available from', type: 'time')
+        ;
+
+        $response = new CsvExportWriter(timezone: 'Europe/Paris')->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(
+                rows: [[
+                    'e_createdAt' => new \DateTimeImmutable('2026-06-11 23:30', $utc),
+                    'e_birthDate' => new \DateTimeImmutable('2026-05-09', $utc),
+                    'e_availableFrom' => new \DateTimeImmutable('1970-01-01 23:30', $utc),
+                ]],
+                totalItems: 1,
+            ),
+        );
+
+        self::assertSame("\"Created at\",\"Birth date\",\"Available from\"\n2026-06-12T01:30:00+02:00,2026-05-09,23:30:00\n", $response->getContent());
+    }
+
     public function test_it_writes_csv_response(): void
     {
         $writer = new CsvExportWriter();
