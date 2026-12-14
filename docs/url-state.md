@@ -59,6 +59,8 @@ When named saved views are enabled, state is resolved in this order:
 URL state > named default view > runtime Twig options > datatable preferences > definition default sort > bundle defaults
 ```
 
+A page rendered with `savedViewsApplyDefault: false` leaves the named default view out of this order.
+
 Twig options and `DatatablePreferenceProviderInterface` provide initial values.
 A valid URL state then replaces the shareable fields when Stimulus connects.
 This makes copied URLs deterministic without changing the existing preference
@@ -81,15 +83,13 @@ identifiers and indexes remain coherent. Other host application
 `window.history.state` metadata is merged back instead of being discarded. The
 standard browser History API is the fallback when Turbo is absent.
 
-Returning to a URL without the table parameter restores the initial Twig and
-preference defaults. Invalid JSON, unsupported versions and invalid typed
-values are ignored safely.
+Returning to a URL without the table parameter restores the defaults: the named default view when one applies, otherwise the initial Twig and preference values. Invalid JSON, unsupported versions and invalid typed values are ignored safely.
 
 See [named saved views](saved-views.md) for the opt-in default-view behavior.
 
 ## Restoring the defaults
 
-The `resetState` action brings the datatable back to the state it connected with, a named default view included: search, filters, sorts, page size and columns. The refresh that follows clears the URL state and creates a history entry, so that the browser's back button returns to the state left.
+The `resetState` action brings the datatable back to its defaults, the named default view when one applies, even on a page opened with a URL state: search, filters, sorts, page size and columns. The refresh that follows clears the URL state and creates a history entry, so that the browser's back button returns to the state left.
 
 A theme offers it through the `resetStateButton` target, which the controller shows only while the datatable differs from its defaults; the Bootstrap toolbar places it among the controls. `clearFilters` remains the narrower action, which empties the filters alone.
 

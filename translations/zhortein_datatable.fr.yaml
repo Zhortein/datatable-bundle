@@ -81,6 +81,7 @@ zhortein_datatable:
     saved_views:
         label: 'Vues enregistrées'
         select: 'Choisir une vue enregistrée'
+        none: 'Aucune vue'
         name: 'Nom de la vue'
         name_placeholder: 'Nom de la vue'
         create: 'Enregistrer sous'

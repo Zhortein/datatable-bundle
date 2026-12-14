@@ -41,6 +41,7 @@ Available options:
 | `savedViewsScope` | `default` | Adds an application-defined scope |
 | `savedViewsLocale` | `und` | Adds a locale scope |
 | `savedViewsIncludePage` | `false` | Explicitly stores the current page |
+| `savedViewsApplyDefault` | `true` | Opens the datatable on the named default view, which a reset returns to |
 
 The signed browser-safe datatable context is fingerprinted automatically. Its
 values are not stored in view metadata. The resulting scope distinguishes:
@@ -79,6 +80,12 @@ URL state > named default view > Twig options > preferences > definition default
 A valid URL is therefore deterministic and never silently replaced by a user's
 default view. Selecting another named view performs a normal successful
 datatable refresh and writes the resulting canonical state to the page URL.
+
+`resetState` returns to the default view, a page opened with a URL state included, and the reset button hides while the datatable shows it, whatever form its state was stored in.
+
+A page whose Twig options carry the state a visitor asked for, such as the filters of a link, sets `savedViewsApplyDefault: false`: it opens on those options, which a reset returns to, and still offers its views.
+
+The empty choice of the view select, "No view", brings back the page's own state.
 
 ## Application integration
 

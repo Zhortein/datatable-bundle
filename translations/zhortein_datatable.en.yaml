@@ -81,6 +81,7 @@ zhortein_datatable:
     saved_views:
         label: 'Saved views'
         select: 'Choose a saved view'
+        none: 'No view'
         name: 'View name'
         name_placeholder: 'View name'
         create: 'Save as'
