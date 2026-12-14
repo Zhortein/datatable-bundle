@@ -93,6 +93,7 @@ zhortein_datatable:
         success: 'La vue enregistrée a été mise à jour.'
         error: 'L’opération sur la vue enregistrée a échoué.'
         conflict: 'La vue enregistrée a été modifiée par une autre requête. Rechargez-la puis réessayez.'
+        name_conflict: 'Une vue enregistrée porte déjà ce nom.'
     preferences:
         save: 'Enregistrer les préférences'
         reset: 'Réinitialiser les préférences'

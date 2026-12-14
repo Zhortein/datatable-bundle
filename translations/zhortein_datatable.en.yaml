@@ -93,6 +93,7 @@ zhortein_datatable:
         success: 'The saved view was updated.'
         error: 'The saved view operation failed.'
         conflict: 'The saved view changed in another request. Reload it and try again.'
+        name_conflict: 'A saved view already has this name.'
     preferences:
         save: 'Save preferences'
         reset: 'Reset preferences'

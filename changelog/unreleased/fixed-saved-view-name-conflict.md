@@ -1,0 +1,1 @@
+- Fixed a name another view holds being reported as a view changed in another request. A provider throws the new `DatatableViewNameConflictException`, which answers `409` with the code `name_conflict`, and the controls say the name is taken. A provider still throwing `DatatableViewConflictException` for a name keeps the former message.

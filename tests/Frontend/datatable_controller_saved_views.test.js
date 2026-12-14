@@ -60,6 +60,7 @@ function createHtml(id = 'users-table') {
             data-${CONTROLLER_IDENTIFIER}-saved-view-success-message-value="Saved"
             data-${CONTROLLER_IDENTIFIER}-saved-view-error-message-value="Failed"
             data-${CONTROLLER_IDENTIFIER}-saved-view-conflict-message-value="Conflict"
+            data-${CONTROLLER_IDENTIFIER}-saved-view-name-conflict-message-value="Name taken"
         >
             <select
                 data-${CONTROLLER_IDENTIFIER}-target="savedViewSelect"
@@ -452,5 +453,29 @@ describe('datatable_controller named saved views', () => {
             'open-users',
             'archived-users',
         ]);
+    });
+
+    it('tells a name another view holds apart from a view changed meanwhile', async () => {
+        const fetchMock = vi.fn((rawUrl, options = {}) => {
+            if (options.method === 'POST') {
+                return Promise.resolve(jsonResponse({ version: 1, error: { code: 'name_conflict', message: 'taken' } }, 409));
+            }
+
+            if (new URL(rawUrl, window.location.origin).pathname.endsWith('/views')) {
+                return Promise.resolve(jsonResponse({ version: 1, views: [] }));
+            }
+
+            return Promise.resolve(fragmentResponse(rawUrl));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewName"]`).value = 'Active customers';
+        controller.createSavedView({ preventDefault: vi.fn() });
+        await flushPromises();
+
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewStatus"]`).textContent).toBe('Name taken');
     });
 });

@@ -176,6 +176,20 @@ final class DatatableViewControllerTest extends TestCase
         self::assertSame('conflict', $error['code']);
     }
 
+    public function test_a_name_another_view_holds_returns_its_own_conflict_code(): void
+    {
+        $controller = $this->createController();
+        $request = fn (): Request => $this->createRequest('POST', ['name' => 'My view', 'state' => $this->createState()]);
+        $controller->create($request(), 'users');
+
+        $response = $controller->create($request(), 'users');
+
+        self::assertSame(409, $response->getStatusCode());
+        $error = $this->decode($response)['error'] ?? null;
+        self::assertIsArray($error);
+        self::assertSame('name_conflict', $error['code']);
+    }
+
     public function test_mutations_require_a_valid_csrf_token(): void
     {
         $controller = $this->createController();

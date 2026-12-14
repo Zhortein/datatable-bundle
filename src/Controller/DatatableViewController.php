@@ -16,6 +16,7 @@ use Zhortein\DatatableBundle\Contract\DatatableViewOwnerResolverInterface;
 use Zhortein\DatatableBundle\Exception\DatatableNotFoundException;
 use Zhortein\DatatableBundle\Exception\DatatableViewAccessDeniedException;
 use Zhortein\DatatableBundle\Exception\DatatableViewConflictException;
+use Zhortein\DatatableBundle\Exception\DatatableViewNameConflictException;
 use Zhortein\DatatableBundle\Exception\DatatableViewNotFoundException;
 use Zhortein\DatatableBundle\Exception\InvalidDatatableStateException;
 use Zhortein\DatatableBundle\Exception\UnsupportedDatatableViewProviderException;
@@ -355,6 +356,10 @@ final readonly class DatatableViewController
             $exception instanceof DatatableViewConflictException => [
                 Response::HTTP_CONFLICT,
                 'conflict',
+            ],
+            $exception instanceof DatatableViewNameConflictException => [
+                Response::HTTP_CONFLICT,
+                'name_conflict',
             ],
             $exception instanceof UnsupportedDatatableViewProviderException => [
                 Response::HTTP_NOT_IMPLEMENTED,

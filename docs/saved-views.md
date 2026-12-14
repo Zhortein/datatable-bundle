@@ -178,7 +178,8 @@ storage without changing the bundle.
 For rename, update, default and delete operations, compare
 `expectedRevision` with the stored opaque revision atomically. Throw:
 
-- `DatatableViewConflictException` for a stale revision or duplicate name;
+- `DatatableViewConflictException` for a stale revision;
+- `DatatableViewNameConflictException` for a name another view of the owner holds;
 - `DatatableViewNotFoundException` when the object no longer exists.
 
 `InMemoryDatatableViewProvider` demonstrates the complete contract and is used
@@ -226,9 +227,7 @@ fields and normalizes it to an empty object. Non-empty arrays remain invalid.
 List fields such as `visibleColumns` and `hiddenColumns` continue to use JSON
 arrays.
 
-A mutation conflict returns HTTP `409` and error code `conflict`. Missing views
-return `404`; denied operations return `403`; invalid state or input returns
-`400`. The UI keeps the current table state when a mutation fails.
+A mutation conflict returns HTTP `409` and error code `conflict`, or `name_conflict` for a name already taken. Missing views return `404`, denied operations `403`, and invalid state or input `400`. The UI keeps the current table state when a mutation fails.
 
 ## Frontend events
 

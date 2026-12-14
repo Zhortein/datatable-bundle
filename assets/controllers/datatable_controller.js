@@ -83,6 +83,7 @@ export default class extends Controller {
         savedViewSuccessMessage: { type: String, default: 'The saved view was updated.' },
         savedViewErrorMessage: { type: String, default: 'The saved view operation failed.' },
         savedViewConflictMessage: { type: String, default: 'The saved view changed in another request. Reload it and try again.' },
+        savedViewNameConflictMessage: { type: String, default: 'A saved view already has this name.' },
         preferencesUrl: String,
         preferencesCsrfToken: String,
         preferenceSuccessMessage: { type: String, default: 'Your datatable preferences were saved.' },
@@ -1511,9 +1512,11 @@ export default class extends Controller {
             return;
         }
 
-        const message = error?.code === 'conflict'
-            ? this.savedViewConflictMessageValue
-            : this.savedViewErrorMessageValue;
+        const messages = {
+            conflict: this.savedViewConflictMessageValue,
+            name_conflict: this.savedViewNameConflictMessageValue,
+        };
+        const message = messages[error?.code] ?? this.savedViewErrorMessageValue;
 
         this.showSavedViewStatus(message, true);
         this.dispatchSavedViewEvent('view:error', null, {
