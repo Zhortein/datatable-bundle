@@ -1,1 +1,0 @@
-- Added the `multiple` argument of `DatatableDefinition::addFilter()`, which lets a choice or enum filter keep the rows matching any of several values, chosen in a multiple select or in checkboxes named `filters[name][]`. The active filter count counts each filter once.

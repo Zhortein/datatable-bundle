@@ -1,1 +1,0 @@
-- Added read-only named views, such as a view a provider shares with every owner, marked by the `readOnly` argument of `DatatableViewMetadata`. An owner may load one and make it their default, never rename, update or delete it, and the controls disable the actions the selected view does not allow.

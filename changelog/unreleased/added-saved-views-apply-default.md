@@ -1,1 +1,0 @@
-- Added the `savedViewsApplyDefault` render option. Set to false, the datatable opens on the state its page gives it, such as the filters of a link, which a reset then returns to, and still offers the named views.

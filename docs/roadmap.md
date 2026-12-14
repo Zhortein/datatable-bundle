@@ -1591,6 +1591,12 @@ Delivered in `2.6.2`:
 
 - a timezone the dates are shown and exported in, and the days of the date filters read in.
 
+Delivered in `2.7.0`:
+
+- read-only named views, a page opening on its own state rather than on the default view, and the reset returning to the default view;
+- choice filters taking several values;
+- the number of conditions the Search Builder applies, shown on its button.
+
 Main outcome:
 
 ```text

@@ -1,3 +1,0 @@
-- Fixed the reset of a datatable opened with a URL state returning to the page's own state rather than to the named default view, which the view select now shows again.
-- Fixed the reset button showing on a datatable that shows its default view, when the view's state was stored in another form than the controls read back.
-- Fixed the empty choice of the view select doing nothing. Named "No view", it brings back the page's own state.
