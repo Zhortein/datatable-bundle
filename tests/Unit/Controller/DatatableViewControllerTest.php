@@ -67,6 +67,7 @@ final class DatatableViewControllerTest extends TestCase
         $listedView = $listedViews[0] ?? null;
         self::assertIsArray($listedView);
         self::assertArrayNotHasKey('state', $listedView);
+        self::assertFalse($listedView['readOnly']);
 
         $loaded = $this->decode($controller->load(
             $this->createRequest('GET'),

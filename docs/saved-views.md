@@ -182,6 +182,16 @@ For rename, update, default and delete operations, compare
 - `DatatableViewNameConflictException` for a name another view of the owner holds;
 - `DatatableViewNotFoundException` when the object no longer exists.
 
+### Share read-only views
+
+A provider may list, besides an owner's views, views it offers every owner. It marks them read-only:
+
+```php
+DatatableViewMetadata::create('shared-open', 'Open orders', '1', default: $isOwnersDefault, readOnly: true);
+```
+
+An owner may make a read-only view their default, which the provider then records. Renaming, updating or deleting it answers `403`, and the controls disable those actions.
+
 `InMemoryDatatableViewProvider` demonstrates the complete contract and is used
 by the tests. It is process-local, is not the default and must not be used as
 durable production storage.
@@ -228,6 +238,12 @@ List fields such as `visibleColumns` and `hiddenColumns` continue to use JSON
 arrays.
 
 A mutation conflict returns HTTP `409` and error code `conflict`, or `name_conflict` for a name already taken. Missing views return `404`, denied operations `403`, and invalid state or input `400`. The UI keeps the current table state when a mutation fails.
+
+Each view, listed or loaded, carries `id`, `name`, `revision`, `default` and `readOnly`.
+
+## Theme controls
+
+A theme's action buttons name their operation in `data-zhortein--datatable-bundle--datatable-saved-view-operation` (`update`, `rename`, `set_default` or `delete`), so that the controller disables those the selected view does not allow. A button without it is enabled whenever a view is selected.
 
 ## Frontend events
 

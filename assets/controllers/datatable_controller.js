@@ -5,6 +5,7 @@ const DATATABLE_STATE_VERSION = 1;
 const MAX_STATE_PAYLOAD_LENGTH = 32768;
 const MAX_SORT_CRITERIA = 8;
 const SCALAR_VALUE_TYPES = ['string', 'number', 'boolean'];
+const READ_ONLY_VIEW_REFUSALS = ['rename', 'update', 'delete'];
 
 /**
  * Controls a Zhortein datatable.
@@ -1373,6 +1374,7 @@ export default class extends Controller {
             || typeof view.revision !== 'string'
             || view.revision === ''
             || typeof view.default !== 'boolean'
+            || !['undefined', 'boolean'].includes(typeof view.readOnly)
         ) {
             throw new TypeError('Invalid named datatable view metadata.');
         }
@@ -1382,6 +1384,7 @@ export default class extends Controller {
             name: view.name,
             revision: view.revision,
             default: view.default,
+            readOnly: view.readOnly === true,
         };
     }
 
@@ -1410,18 +1413,23 @@ export default class extends Controller {
         this.savedViewSelectTarget.value = identifier ?? '';
         const view = this.getSelectedSavedView();
 
+        // The name of a view that cannot be renamed would only collide with it on a save
         if (this.hasSavedViewNameTarget) {
-            this.savedViewNameTarget.value = view?.name ?? '';
+            this.savedViewNameTarget.value = view === null || view.readOnly ? '' : view.name;
         }
 
         this.updateSavedViewActions();
     }
 
     updateSavedViewActions() {
-        const enabled = this.getSelectedSavedView() !== null;
+        const view = this.getSelectedSavedView();
 
         this.savedViewActionTargets.forEach((target) => {
-            target.disabled = !enabled;
+            const operation = target.getAttribute('data-zhortein--datatable-bundle--datatable-saved-view-operation');
+
+            target.disabled = view === null
+                || (operation === 'set_default' && view.default)
+                || (READ_ONLY_VIEW_REFUSALS.includes(operation) && view.readOnly);
         });
     }
 

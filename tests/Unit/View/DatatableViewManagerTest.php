@@ -6,12 +6,15 @@ namespace Zhortein\DatatableBundle\Tests\Unit\View;
 
 use PHPUnit\Framework\TestCase;
 use Zhortein\DatatableBundle\Contract\DatatableViewAuthorizationCheckerInterface;
+use Zhortein\DatatableBundle\Contract\DatatableViewProviderInterface;
 use Zhortein\DatatableBundle\Enum\DatatableViewOperation;
 use Zhortein\DatatableBundle\Exception\DatatableViewAccessDeniedException;
 use Zhortein\DatatableBundle\State\DatatableState;
 use Zhortein\DatatableBundle\View\AllowAllDatatableViewAuthorizationChecker;
+use Zhortein\DatatableBundle\View\DatatableView;
 use Zhortein\DatatableBundle\View\DatatableViewAuthorizationContext;
 use Zhortein\DatatableBundle\View\DatatableViewManager;
+use Zhortein\DatatableBundle\View\DatatableViewMetadata;
 use Zhortein\DatatableBundle\View\DatatableViewScope;
 use Zhortein\DatatableBundle\View\DatatableViewState;
 use Zhortein\DatatableBundle\View\InMemoryDatatableViewProvider;
@@ -38,6 +41,40 @@ final class DatatableViewManagerTest extends TestCase
             'opaque-owner',
             $view->getMetadata()->getIdentifier(),
         ));
+    }
+
+    public function test_a_read_only_view_can_become_the_default_but_never_change(): void
+    {
+        $scope = DatatableViewScope::create('users', 'users-table');
+        $view = new DatatableView(
+            DatatableViewMetadata::create('shared-active', 'Active users', '1', readOnly: true),
+            DatatableViewState::create(DatatableState::create()),
+        );
+        $defaultView = $view->withMetadata($view->getMetadata()->with(default: true));
+        $provider = $this->createMock(DatatableViewProviderInterface::class);
+        $provider->method('load')->willReturn($view);
+        $provider->expects(self::never())->method('rename');
+        $provider->expects(self::never())->method('update');
+        $provider->expects(self::never())->method('delete');
+        $provider->expects(self::once())->method('setDefault')->willReturn($defaultView);
+        $manager = new DatatableViewManager($provider, new AllowAllDatatableViewAuthorizationChecker());
+
+        self::assertSame($defaultView, $manager->setDefault($scope, 'opaque-owner', 'shared-active', '1'));
+
+        $mutations = [
+            static fn () => $manager->rename($scope, 'opaque-owner', 'shared-active', 'Renamed', '1'),
+            static fn () => $manager->update($scope, 'opaque-owner', 'shared-active', $view->getState(), '1'),
+            static fn () => $manager->delete($scope, 'opaque-owner', 'shared-active', '1'),
+        ];
+
+        foreach ($mutations as $mutation) {
+            try {
+                $mutation();
+                self::fail('A read-only view must refuse the mutation.');
+            } catch (DatatableViewAccessDeniedException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     public function test_authorization_receives_the_opaque_owner_scope_operation_and_view(): void

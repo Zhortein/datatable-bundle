@@ -69,7 +69,13 @@ function createHtml(id = 'users-table') {
                 <option value="">Choose a view</option>
             </select>
             <input data-${CONTROLLER_IDENTIFIER}-target="savedViewName">
-            <button data-${CONTROLLER_IDENTIFIER}-target="savedViewAction" disabled></button>
+            ${['update', 'rename', 'set_default', 'delete'].map((operation) => `
+                <button
+                    data-${CONTROLLER_IDENTIFIER}-target="savedViewAction"
+                    data-${CONTROLLER_IDENTIFIER}-saved-view-operation="${operation}"
+                    disabled
+                ></button>
+            `).join('')}
             <span data-${CONTROLLER_IDENTIFIER}-target="savedViewStatus"></span>
             <input type="search" data-${CONTROLLER_IDENTIFIER}-target="searchInput">
             <select
@@ -227,6 +233,41 @@ describe('datatable_controller named saved views', () => {
 
         expect(controller.searchValue).toBe('from-url');
         expect(fetchMock.mock.calls.some(([rawUrl]) => new URL(rawUrl, window.location.origin).pathname.endsWith('/views/view-1'))).toBe(false);
+    });
+
+    it('offers only the actions a view allows: never changing a read-only view, nor making the default its default', async () => {
+        const views = [
+            { id: 'shared', name: 'Everyone', revision: '1', default: false, readOnly: true },
+            { id: 'view-1', name: 'Active customers', revision: '1', default: true },
+        ];
+        const fetchMock = vi.fn((rawUrl) => {
+            const url = new URL(rawUrl, window.location.origin);
+
+            if (url.pathname.endsWith('/views')) {
+                return Promise.resolve(jsonResponse({ version: 1, views }));
+            }
+
+            if (url.pathname.endsWith('/views/view-1')) {
+                return Promise.resolve(jsonResponse({ version: 1, view: createView() }));
+            }
+
+            return Promise.resolve(fragmentResponse(rawUrl));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        const disabledOperations = () => [...element.querySelectorAll(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewAction"]`)]
+            .filter((button) => button.disabled)
+            .map((button) => button.getAttribute(`data-${CONTROLLER_IDENTIFIER}-saved-view-operation`));
+
+        expect(disabledOperations()).toEqual(['set_default']);
+
+        controller.selectSavedView('shared');
+
+        expect(disabledOperations()).toEqual(['update', 'rename', 'delete']);
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewName"]`).value).toBe('');
     });
 
     it('loads a selected view and refreshes the datatable with its complete state', async () => {
