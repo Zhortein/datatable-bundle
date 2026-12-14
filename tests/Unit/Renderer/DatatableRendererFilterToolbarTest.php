@@ -67,6 +67,23 @@ final class DatatableRendererFilterToolbarTest extends TestCase
         self::assertStringNotContainsString('>Yes</option>', $html);
     }
 
+    public function test_it_renders_a_choice_filter_taking_several_values_with_those_chosen(): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('status')
+            ->addFilter('status', 'status', type: FilterType::Choice, choices: ['Draft' => 'draft', 'Sent' => 'sent', 'Paid' => 'paid'], placeholder: 'Any status', multiple: true)
+        ;
+
+        $html = new DatatableRenderer($this->createTwigEnvironment())->render($definition, ['filters' => ['status' => ['draft', 'paid']]]);
+
+        self::assertMatchesRegularExpression('/<select[^<]*name="filters\[status\]\[\]"[^<]*\smultiple\s[^<]*>\s*<option value="draft"/', $html);
+        self::assertStringContainsString('<option value="draft" selected>Draft</option>', $html);
+        self::assertStringContainsString('<option value="sent">Sent</option>', $html);
+        self::assertStringContainsString('<option value="paid" selected>Paid</option>', $html);
+        self::assertStringNotContainsString('Any status', $html);
+    }
+
     public function test_it_renders_range_filters(): void
     {
         $renderer = new DatatableRenderer($this->createTwigEnvironment());

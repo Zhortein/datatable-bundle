@@ -1544,25 +1544,41 @@ export default class extends Controller {
         const filters = { ...this.uncontrolledFilters };
 
         this.getFilterControls().forEach((control) => {
-            if (
-                control instanceof HTMLInputElement
-                && (control.type === 'checkbox' || control.type === 'radio')
-                && !control.checked
-            ) {
-                return;
-            }
-
             const path = this.parseFilterControlPath(control.name);
-            const value = control.value.trim();
+            const values = this.getFilterControlValues(control);
 
-            if (path.length === 0 || value === '') {
+            if (path.length === 0 || values.length === 0) {
                 return;
             }
 
+            if (this.isListFilterControl(control)) {
+                const chosen = this.getNestedValue(filters, path);
+                this.setNestedValue(filters, path, [...(Array.isArray(chosen) ? chosen : []), ...values]);
+
+                return;
+            }
+
+            const [value] = values;
             this.setNestedValue(filters, path, value);
         });
 
         return filters;
+    }
+
+    getFilterControlValues(control) {
+        if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') && !control.checked) {
+            return [];
+        }
+
+        const values = control instanceof HTMLSelectElement && control.multiple
+            ? Array.from(control.selectedOptions, (option) => option.value)
+            : [control.value];
+
+        return values.map((value) => value.trim()).filter((value) => value !== '');
+    }
+
+    isListFilterControl(control) {
+        return control.name.endsWith('[]') || (control instanceof HTMLSelectElement && control.multiple);
     }
 
     collectColumnVisibilityState() {
@@ -1933,17 +1949,13 @@ export default class extends Controller {
                 return;
             }
 
-            if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') && !control.checked) {
-                return;
+            let name = control.name;
+
+            if (this.isListFilterControl(control) && !name.endsWith('[]')) {
+                name += '[]';
             }
 
-            const value = control.value.trim();
-
-            if (value === '') {
-                return;
-            }
-
-            searchParams.set(control.name, value);
+            this.getFilterControlValues(control).forEach((value) => searchParams.append(name, value));
         });
 
         Object.entries(this.uncontrolledFilters).forEach(([name, value]) => {
@@ -1992,23 +2004,17 @@ export default class extends Controller {
     }
 
     getActiveFilterCount() {
-        let activeCount = Object.keys(this.uncontrolledFilters).length;
+        const activeFilters = new Set(Object.keys(this.uncontrolledFilters));
 
         this.getFilterControls().forEach((control) => {
-            if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio')) {
-                if (control.checked) {
-                    activeCount += 1;
-                }
+            const [filterName] = this.parseFilterControlPath(control.name);
 
-                return;
-            }
-
-            if (control.value.trim() !== '') {
-                activeCount += 1;
+            if (filterName !== undefined && this.getFilterControlValues(control).length > 0) {
+                activeFilters.add(filterName);
             }
         });
 
-        return activeCount;
+        return activeFilters.size;
     }
 
     getFilterControls() {

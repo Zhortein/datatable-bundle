@@ -47,6 +47,7 @@ $definition->addFilter(
 | `required` | Adds HTML `required` attribute. |
 | `enumClass` | Optional backed or pure enum class. It selects `FilterType::Enum` and derives choices when `choices` is empty. |
 | `enumPresentations` | Optional rich presentation map shared with cells, advanced filters and exports. |
+| `multiple` | Lets a `Choice` or `Enum` filter keep the rows matching any of several values. |
 
 When the definition calls `setTranslationDomain()`, filter labels,
 placeholders and choice labels are resolved in that domain during every render.
@@ -65,6 +66,8 @@ case names and share translated labels with enum cells and exports. Explicit
 with its `choices` when it declares them, such as
 `['Active' => '1', 'Inactive' => '0']`, in the filters and in the Search
 Builder alike. Doctrine applies equality for scalars or `IN` for arrays.
+
+With `multiple: true`, a Choice or Enum filter renders a multiple `<select>` named `filters[name][]` and keeps the rows matching any chosen value. A theme may render checkboxes of that name instead.
 
 See [enum presentation](enum-presentation.md) for rich labels, badges and custom
 resolvers.

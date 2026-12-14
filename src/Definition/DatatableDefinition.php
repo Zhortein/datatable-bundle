@@ -425,6 +425,7 @@ final class DatatableDefinition
         ?string $enumClass = null,
         array $enumPresentations = [],
         bool $preferenceSafe = false,
+        bool $multiple = false,
     ): self {
         if (null !== $enumClass && FilterType::Text === $type) {
             $type = FilterType::Enum;
@@ -442,6 +443,7 @@ final class DatatableDefinition
             enumClass: $enumClass,
             enumPresentations: $enumPresentations,
             preferenceSafe: $preferenceSafe,
+            multiple: $multiple,
         );
 
         return $this;

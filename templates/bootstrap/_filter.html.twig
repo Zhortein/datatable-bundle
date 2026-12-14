@@ -18,19 +18,26 @@
         {% else %}
             {% set choices = zhortein_datatable_enum_choices(filter.choices, filter.enumClass, filter.enumPresentations, translation_domain) %}
         {% endif %}
+        {% set selected_values = (value is iterable ? value : [value])|map(item => item ~ '') %}
         <select
             id="{{ filter_id }}"
-            name="filters[{{ filter.name }}]"
+            name="filters[{{ filter.name }}]{{ filter.multiple ? '[]' }}"
             class="form-select form-select-sm"
             data-zhortein--datatable-bundle--datatable-filter-control="true"
             data-action="change->zhortein--datatable-bundle--datatable#changeFilter"
+            {% if filter.multiple %}
+                multiple
+            {% endif %}
             {% if filter.required %}
                 required
             {% endif %}
         >
-            <option value="">{{ filter_placeholder }}</option>
+            {% if not filter.multiple %}
+                <option value="">{{ filter_placeholder }}</option>
+            {% endif %}
             {% for choice_label, choice_value in choices %}
-                <option value="{{ choice_value }}"{% if value is not null and value == choice_value %} selected{% endif %}>{{ choice_label }}</option>
+                {% set selected = filter.multiple ? (choice_value ~ '') in selected_values : value is not null and value == choice_value %}
+                <option value="{{ choice_value }}"{% if selected %} selected{% endif %}>{{ choice_label }}</option>
             {% endfor %}
         </select>
     {% elseif filter_type == 'date' %}

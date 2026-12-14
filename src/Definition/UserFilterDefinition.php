@@ -27,9 +27,14 @@ final readonly class UserFilterDefinition
         private ?string $enumClass = null,
         private array $enumPresentations = [],
         private bool $preferenceSafe = false,
+        private bool $multiple = false,
     ) {
         if ('' === trim($this->name)) {
             throw new \InvalidArgumentException('The datatable filter name cannot be empty.');
+        }
+
+        if ($this->multiple && !in_array($this->type, [FilterType::Choice, FilterType::Enum], true)) {
+            throw new \InvalidArgumentException(sprintf('The datatable filter "%s" can take several values only as a choice or enum filter.', $this->name));
         }
 
         if ('' === trim($this->field)) {
@@ -111,5 +116,10 @@ final readonly class UserFilterDefinition
     public function isPreferenceSafe(): bool
     {
         return $this->preferenceSafe;
+    }
+
+    public function isMultiple(): bool
+    {
+        return $this->multiple;
     }
 }
