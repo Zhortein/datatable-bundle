@@ -22,6 +22,7 @@ export default class extends Controller {
         'searchInput',
         'pageSizeInput',
         'activeFilters',
+        'activeAdvancedFilters',
         'clearFiltersButton',
         'resetStateButton',
         'error',
@@ -2068,6 +2069,12 @@ export default class extends Controller {
             this.activeFiltersTarget.dataset.activeFilterCount = String(activeCount);
         }
 
+        if (this.hasActiveAdvancedFiltersTarget) {
+            const conditionCount = countConditions(this.collectState().advancedFilters);
+            this.activeAdvancedFiltersTarget.hidden = conditionCount === 0;
+            this.activeAdvancedFiltersTarget.textContent = String(conditionCount);
+        }
+
         if (this.hasClearFiltersButtonTarget) {
             this.clearFiltersButtonTarget.hidden = activeCount === 0;
             this.clearFiltersButtonTarget.disabled = activeCount === 0;
@@ -2861,6 +2868,13 @@ export default class extends Controller {
     stopProp(event) {
         event.stopPropagation();
     }
+}
+
+function countConditions(group) {
+    return (group.conditions ?? []).reduce(
+        (count, condition) => count + (Array.isArray(condition.conditions) ? countConditions(condition) : 1),
+        0,
+    );
 }
 
 function isColumnShown(columnName, visibleColumns, hiddenColumns) {
