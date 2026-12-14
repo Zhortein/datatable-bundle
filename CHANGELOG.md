@@ -8,6 +8,22 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.7.0] - 2026-12-14
+
+### Added
+
+- Added the `multiple` argument of `DatatableDefinition::addFilter()`, which lets a choice or enum filter keep the rows matching any of several values, chosen in a multiple select or in checkboxes named `filters[name][]`. The active filter count counts each filter once.
+- Added read-only named views, such as a view a provider shares with every owner, marked by the `readOnly` argument of `DatatableViewMetadata`. An owner may load one and make it their default, but never rename, update or delete it, and the controls disable the actions the selected view does not allow.
+- Added the `savedViewsApplyDefault` render option. Set to false, the datatable opens on the state its page gives it, such as the filters of a link, which a reset then returns to, and still offers the named views.
+- Added the `activeAdvancedFilters` target, the number of conditions the Search Builder applies, those of subgroups included, which the Bootstrap toolbar shows as a badge on its button.
+
+### Fixed
+
+- Fixed a name another view holds being reported as a view changed in another request. A provider throws the new `DatatableViewNameConflictException`, which answers `409` with the code `name_conflict`, and the controls say the name is taken. A provider still throwing `DatatableViewConflictException` for a name keeps the former message.
+- Fixed the reset of a datatable opened with a URL state returning to the page's own state rather than to the named default view, which the view select now shows again.
+- Fixed the reset button showing on a datatable that shows its default view, when the view's state was stored in another form than the controls read back.
+- Fixed the empty choice of the view select doing nothing. Named "No view", it brings back the page's own state.
+
 ## [2.6.2] - 2026-12-10
 
 ### Fixed

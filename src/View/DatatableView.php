@@ -38,6 +38,7 @@ final readonly class DatatableView
      *     name: string,
      *     revision: string,
      *     default: bool,
+     *     readOnly: bool,
      *     includePage: bool,
      *     state: array<string, mixed>
      * }

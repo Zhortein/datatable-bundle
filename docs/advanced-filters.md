@@ -19,6 +19,8 @@ zhortein_datatable:
     search_builder_enabled: true
 ```
 
+The `activeAdvancedFilters` target shows the number of conditions in force, those of subgroups included, and hides while there are none. The Bootstrap toolbar places it as a badge on the Search Builder button.
+
 ## Declaring Filterable Fields
 
 Unlike simple filters, fields for the Search Builder must be explicitly declared in your `DatatableDefinition` using `addAdvancedFilterField()`. This ensures a strict security boundary where only intended fields are exposed to the frontend.

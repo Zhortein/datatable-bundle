@@ -5,6 +5,7 @@ const DATATABLE_STATE_VERSION = 1;
 const MAX_STATE_PAYLOAD_LENGTH = 32768;
 const MAX_SORT_CRITERIA = 8;
 const SCALAR_VALUE_TYPES = ['string', 'number', 'boolean'];
+const READ_ONLY_VIEW_REFUSALS = ['rename', 'update', 'delete'];
 
 /**
  * Controls a Zhortein datatable.
@@ -21,6 +22,7 @@ export default class extends Controller {
         'searchInput',
         'pageSizeInput',
         'activeFilters',
+        'activeAdvancedFilters',
         'clearFiltersButton',
         'resetStateButton',
         'error',
@@ -78,11 +80,13 @@ export default class extends Controller {
         savedViewsUrl: String,
         savedViewsCsrfToken: String,
         savedViewsIncludePage: { type: Boolean, default: false },
+        savedViewsApplyDefault: { type: Boolean, default: true },
         savedViewDefaultSuffix: { type: String, default: '(default)' },
         savedViewDeleteConfirmation: { type: String, default: 'Delete this saved view?' },
         savedViewSuccessMessage: { type: String, default: 'The saved view was updated.' },
         savedViewErrorMessage: { type: String, default: 'The saved view operation failed.' },
         savedViewConflictMessage: { type: String, default: 'The saved view changed in another request. Reload it and try again.' },
+        savedViewNameConflictMessage: { type: String, default: 'A saved view already has this name.' },
         preferencesUrl: String,
         preferencesCsrfToken: String,
         preferenceSuccessMessage: { type: String, default: 'Your datatable preferences were saved.' },
@@ -104,7 +108,9 @@ export default class extends Controller {
         this.savedViews = [];
         this.initializeSortState();
         this.keepUncontrolledFilters(this.filtersValue);
-        this.defaultState = this.collectState();
+        this.baseState = this.collectState();
+        this.defaultState = this.baseState;
+        this.defaultViewIdentifier = null;
         this.handlePopState = this.restoreStateFromHistory.bind(this);
         this.handleTurboBeforeCache = this.persistStateBeforeTurboCache.bind(this);
         this.stateHistoryEnabled = this.hasStateParameterValue && this.stateParameterValue !== '';
@@ -124,9 +130,9 @@ export default class extends Controller {
         this.updateActiveFilterState();
 
         const hasSavedViews = this.hasSavedViewsUrlValue && this.savedViewsUrlValue !== '';
-        const shouldRestoreDefaultView = hasSavedViews && urlState === null;
+        const shouldRestoreDefaultView = hasSavedViews && urlState === null && this.savedViewsApplyDefaultValue;
         const savedViewsPromise = hasSavedViews
-            ? this.refreshSavedViewList(shouldRestoreDefaultView)
+            ? this.restoreDefaultSavedView(shouldRestoreDefaultView)
             : Promise.resolve(null);
 
         if (this.autoLoadValue && shouldRestoreDefaultView) {
@@ -786,6 +792,7 @@ export default class extends Controller {
 
         this.uncontrolledFilters = {};
         this.applyStateSnapshot(this.defaultState);
+        this.selectSavedView(this.defaultViewIdentifier);
 
         return this.refresh(null, 'push');
     }
@@ -1163,7 +1170,51 @@ export default class extends Controller {
         });
     }
 
-    refreshSavedViewList(restoreDefault = false, preferredIdentifier = null) {
+    restoreDefaultSavedView(apply) {
+        return this.refreshSavedViews()
+            .then((view) => {
+                if (view === null) {
+                    return null;
+                }
+
+                if (apply) {
+                    this.applySavedView(view, 'default');
+                } else if (this.isDefaultState()) {
+                    this.selectSavedView(view.id);
+                }
+
+                return view;
+            })
+            .catch((error) => {
+                this.handleSavedViewError(error);
+
+                return null;
+            });
+    }
+
+    refreshSavedViews(preferredIdentifier = null) {
+        return this.refreshSavedViewList(preferredIdentifier).then(() => {
+            const defaultView = this.savedViews.find((view) => view.default);
+
+            if (!this.savedViewsApplyDefaultValue || typeof defaultView === 'undefined') {
+                this.defaultState = this.baseState;
+                this.defaultViewIdentifier = null;
+                this.updateActiveFilterState();
+
+                return null;
+            }
+
+            return this.fetchSavedView(defaultView.id).then((view) => {
+                this.defaultState = view.state;
+                this.defaultViewIdentifier = view.id;
+                this.updateActiveFilterState();
+
+                return view;
+            });
+        });
+    }
+
+    refreshSavedViewList(preferredIdentifier = null) {
         return this.requestSavedView('GET')
             .then((payload) => {
                 if (
@@ -1176,28 +1227,6 @@ export default class extends Controller {
 
                 this.savedViews = payload.views.map((view) => this.normalizeSavedViewMetadata(view));
                 this.renderSavedViewOptions(preferredIdentifier);
-
-                if (!restoreDefault) {
-                    return null;
-                }
-
-                const defaultView = this.savedViews.find((view) => view.default);
-
-                if (typeof defaultView === 'undefined') {
-                    return null;
-                }
-
-                return this.fetchSavedView(defaultView.id).then((view) => {
-                    this.applySavedView(view, 'default');
-                    this.defaultState = view.state;
-
-                    return view;
-                });
-            })
-            .catch((error) => {
-                this.handleSavedViewError(error);
-
-                return null;
             });
     }
 
@@ -1205,13 +1234,15 @@ export default class extends Controller {
         event.preventDefault();
         const identifier = this.savedViewSelectTarget.value;
 
-        this.updateSavedViewActions();
+        this.selectSavedView(identifier);
 
         if (identifier === '') {
-            return;
+            this.applyStateSnapshot(this.baseState);
+
+            return this.refresh(null, 'push');
         }
 
-        this.fetchSavedView(identifier)
+        return this.fetchSavedView(identifier)
             .then((view) => {
                 this.applySavedView(view, 'selection');
 
@@ -1238,7 +1269,7 @@ export default class extends Controller {
                 this.showSavedViewStatus(this.savedViewSuccessMessageValue);
                 this.dispatchSavedViewEvent('view:create', view);
 
-                return this.refreshSavedViewList(false, view.id);
+                return this.refreshSavedViews(view.id);
             })
             .catch((error) => this.handleSavedViewError(error));
     }
@@ -1262,7 +1293,7 @@ export default class extends Controller {
                 this.showSavedViewStatus(this.savedViewSuccessMessageValue);
                 this.dispatchSavedViewEvent('view:update', updatedView);
 
-                return this.refreshSavedViewList(false, updatedView.id);
+                return this.refreshSavedViews(updatedView.id);
             })
             .catch((error) => this.handleSavedViewError(error));
     }
@@ -1286,7 +1317,7 @@ export default class extends Controller {
                 this.showSavedViewStatus(this.savedViewSuccessMessageValue);
                 this.dispatchSavedViewEvent('view:rename', renamedView);
 
-                return this.refreshSavedViewList(false, renamedView.id);
+                return this.refreshSavedViews(renamedView.id);
             })
             .catch((error) => this.handleSavedViewError(error));
     }
@@ -1308,7 +1339,7 @@ export default class extends Controller {
                 this.showSavedViewStatus(this.savedViewSuccessMessageValue);
                 this.dispatchSavedViewEvent('view:default', defaultView);
 
-                return this.refreshSavedViewList(false, defaultView.id);
+                return this.refreshSavedViews(defaultView.id);
             })
             .catch((error) => this.handleSavedViewError(error));
     }
@@ -1328,7 +1359,7 @@ export default class extends Controller {
                 this.showSavedViewStatus(this.savedViewSuccessMessageValue);
                 this.dispatchSavedViewEvent('view:delete', view);
 
-                return this.refreshSavedViewList();
+                return this.refreshSavedViews();
             })
             .catch((error) => this.handleSavedViewError(error));
     }
@@ -1372,6 +1403,7 @@ export default class extends Controller {
             || typeof view.revision !== 'string'
             || view.revision === ''
             || typeof view.default !== 'boolean'
+            || !['undefined', 'boolean'].includes(typeof view.readOnly)
         ) {
             throw new TypeError('Invalid named datatable view metadata.');
         }
@@ -1381,6 +1413,7 @@ export default class extends Controller {
             name: view.name,
             revision: view.revision,
             default: view.default,
+            readOnly: view.readOnly === true,
         };
     }
 
@@ -1409,18 +1442,23 @@ export default class extends Controller {
         this.savedViewSelectTarget.value = identifier ?? '';
         const view = this.getSelectedSavedView();
 
+        // The name of a view that cannot be renamed would only collide with it on a save
         if (this.hasSavedViewNameTarget) {
-            this.savedViewNameTarget.value = view?.name ?? '';
+            this.savedViewNameTarget.value = view === null || view.readOnly ? '' : view.name;
         }
 
         this.updateSavedViewActions();
     }
 
     updateSavedViewActions() {
-        const enabled = this.getSelectedSavedView() !== null;
+        const view = this.getSelectedSavedView();
 
         this.savedViewActionTargets.forEach((target) => {
-            target.disabled = !enabled;
+            const operation = target.getAttribute('data-zhortein--datatable-bundle--datatable-saved-view-operation');
+
+            target.disabled = view === null
+                || (operation === 'set_default' && view.default)
+                || (READ_ONLY_VIEW_REFUSALS.includes(operation) && view.readOnly);
         });
     }
 
@@ -1511,9 +1549,11 @@ export default class extends Controller {
             return;
         }
 
-        const message = error?.code === 'conflict'
-            ? this.savedViewConflictMessageValue
-            : this.savedViewErrorMessageValue;
+        const messages = {
+            conflict: this.savedViewConflictMessageValue,
+            name_conflict: this.savedViewNameConflictMessageValue,
+        };
+        const message = messages[error?.code] ?? this.savedViewErrorMessageValue;
 
         this.showSavedViewStatus(message, true);
         this.dispatchSavedViewEvent('view:error', null, {
@@ -1544,25 +1584,41 @@ export default class extends Controller {
         const filters = { ...this.uncontrolledFilters };
 
         this.getFilterControls().forEach((control) => {
-            if (
-                control instanceof HTMLInputElement
-                && (control.type === 'checkbox' || control.type === 'radio')
-                && !control.checked
-            ) {
-                return;
-            }
-
             const path = this.parseFilterControlPath(control.name);
-            const value = control.value.trim();
+            const values = this.getFilterControlValues(control);
 
-            if (path.length === 0 || value === '') {
+            if (path.length === 0 || values.length === 0) {
                 return;
             }
 
+            if (this.isListFilterControl(control)) {
+                const chosen = this.getNestedValue(filters, path);
+                this.setNestedValue(filters, path, [...(Array.isArray(chosen) ? chosen : []), ...values]);
+
+                return;
+            }
+
+            const [value] = values;
             this.setNestedValue(filters, path, value);
         });
 
         return filters;
+    }
+
+    getFilterControlValues(control) {
+        if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') && !control.checked) {
+            return [];
+        }
+
+        const values = control instanceof HTMLSelectElement && control.multiple
+            ? Array.from(control.selectedOptions, (option) => option.value)
+            : [control.value];
+
+        return values.map((value) => value.trim()).filter((value) => value !== '');
+    }
+
+    isListFilterControl(control) {
+        return control.name.endsWith('[]') || (control instanceof HTMLSelectElement && control.multiple);
     }
 
     collectColumnVisibilityState() {
@@ -1651,7 +1707,6 @@ export default class extends Controller {
     applyColumnVisibilityState(visibleColumns, hiddenColumns) {
         const visibleSet = new Set(visibleColumns);
         const hiddenSet = new Set(hiddenColumns);
-        const hasWhitelist = visibleSet.size > 0;
 
         this.getColumnVisibilityControls().forEach((control) => {
             if (control.getAttribute('data-zhortein--datatable-bundle--datatable-definition-hidden') === 'true') {
@@ -1664,8 +1719,15 @@ export default class extends Controller {
                 return;
             }
 
-            control.checked = (!hasWhitelist || visibleSet.has(columnName)) && !hiddenSet.has(columnName);
+            control.checked = isColumnShown(columnName, visibleSet, hiddenSet);
         });
+    }
+
+    getHideableColumnNames() {
+        return this.getColumnVisibilityControls()
+            .filter((control) => control.getAttribute('data-zhortein--datatable-bundle--datatable-definition-hidden') !== 'true')
+            .map((control) => control.getAttribute('data-zhortein--datatable-bundle--datatable-column-name'))
+            .filter((columnName) => Boolean(columnName));
     }
 
     parseFilterControlPath(name) {
@@ -1800,6 +1862,39 @@ export default class extends Controller {
         return payload.length <= MAX_STATE_PAYLOAD_LENGTH ? payload : null;
     }
 
+    isDefaultState() {
+        return this.isSameState(this.collectState(), this.defaultState);
+    }
+
+    isSameState(left, right) {
+        return JSON.stringify(this.canonicalState(left)) === JSON.stringify(this.canonicalState(right));
+    }
+
+    canonicalState(state) {
+        const visibleColumns = new Set(state.visibleColumns ?? []);
+        const hiddenColumns = new Set(state.hiddenColumns ?? []);
+        const sorts = state.sorts ?? (
+            state.sortField === null
+                ? []
+                : [{ field: state.sortField, direction: state.sortDirection }]
+        );
+        const filters = Object.fromEntries(Object.entries(state.filters ?? {}).map(
+            ([name, value]) => [name, Array.isArray(value) ? value.map(String).sort() : value],
+        ));
+
+        return canonicalValue({
+            page: state.page,
+            pageSize: state.pageSize,
+            search: state.search ?? '',
+            sorts,
+            filters,
+            advancedFilters: state.advancedFilters ?? {},
+            hiddenColumns: this.getHideableColumnNames()
+                .filter((name) => !isColumnShown(name, visibleColumns, hiddenColumns))
+                .sort(),
+        });
+    }
+
     resolveHistoryMode(event) {
         if (!this.hasStateParameterValue || this.stateParameterValue === '') {
             return 'none';
@@ -1825,9 +1920,8 @@ export default class extends Controller {
         }
 
         const url = new URL(window.location.href);
-        const defaultPayload = this.serializeState(this.defaultState);
 
-        if (payload === defaultPayload) {
+        if (this.isSameState(state, this.defaultState)) {
             url.searchParams.delete(this.stateParameterValue);
         } else {
             url.searchParams.set(this.stateParameterValue, payload);
@@ -1933,17 +2027,13 @@ export default class extends Controller {
                 return;
             }
 
-            if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio') && !control.checked) {
-                return;
+            let name = control.name;
+
+            if (this.isListFilterControl(control) && !name.endsWith('[]')) {
+                name += '[]';
             }
 
-            const value = control.value.trim();
-
-            if (value === '') {
-                return;
-            }
-
-            searchParams.set(control.name, value);
+            this.getFilterControlValues(control).forEach((value) => searchParams.append(name, value));
         });
 
         Object.entries(this.uncontrolledFilters).forEach(([name, value]) => {
@@ -1979,36 +2069,36 @@ export default class extends Controller {
             this.activeFiltersTarget.dataset.activeFilterCount = String(activeCount);
         }
 
+        if (this.hasActiveAdvancedFiltersTarget) {
+            const conditionCount = countConditions(this.collectState().advancedFilters);
+            this.activeAdvancedFiltersTarget.hidden = conditionCount === 0;
+            this.activeAdvancedFiltersTarget.textContent = String(conditionCount);
+        }
+
         if (this.hasClearFiltersButtonTarget) {
             this.clearFiltersButtonTarget.hidden = activeCount === 0;
             this.clearFiltersButtonTarget.disabled = activeCount === 0;
         }
 
         if (this.hasResetStateButtonTarget) {
-            const isDefault = this.serializeState(this.collectState()) === this.serializeState(this.defaultState);
+            const isDefault = this.isDefaultState();
             this.resetStateButtonTarget.hidden = isDefault;
             this.resetStateButtonTarget.disabled = isDefault;
         }
     }
 
     getActiveFilterCount() {
-        let activeCount = Object.keys(this.uncontrolledFilters).length;
+        const activeFilters = new Set(Object.keys(this.uncontrolledFilters));
 
         this.getFilterControls().forEach((control) => {
-            if (control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio')) {
-                if (control.checked) {
-                    activeCount += 1;
-                }
+            const [filterName] = this.parseFilterControlPath(control.name);
 
-                return;
-            }
-
-            if (control.value.trim() !== '') {
-                activeCount += 1;
+            if (filterName !== undefined && this.getFilterControlValues(control).length > 0) {
+                activeFilters.add(filterName);
             }
         });
 
-        return activeCount;
+        return activeFilters.size;
     }
 
     getFilterControls() {
@@ -2778,4 +2868,30 @@ export default class extends Controller {
     stopProp(event) {
         event.stopPropagation();
     }
+}
+
+function countConditions(group) {
+    return (group.conditions ?? []).reduce(
+        (count, condition) => count + (Array.isArray(condition.conditions) ? countConditions(condition) : 1),
+        0,
+    );
+}
+
+function isColumnShown(columnName, visibleColumns, hiddenColumns) {
+    return (visibleColumns.size === 0 || visibleColumns.has(columnName)) && !hiddenColumns.has(columnName);
+}
+
+function canonicalValue(value) {
+    if (Array.isArray(value)) {
+        return value.map(canonicalValue);
+    }
+
+    if (value !== null && typeof value === 'object') {
+        return Object.fromEntries(Object.keys(value)
+            .sort()
+            .filter((key) => value[key] !== null && value[key] !== '')
+            .map((key) => [key, canonicalValue(value[key])]));
+    }
+
+    return value === null ? null : String(value);
 }

@@ -6,6 +6,7 @@ namespace Zhortein\DatatableBundle\View;
 
 use Zhortein\DatatableBundle\Contract\DatatableViewProviderInterface;
 use Zhortein\DatatableBundle\Exception\DatatableViewConflictException;
+use Zhortein\DatatableBundle\Exception\DatatableViewNameConflictException;
 use Zhortein\DatatableBundle\Exception\DatatableViewNotFoundException;
 
 /**
@@ -187,7 +188,7 @@ final class InMemoryDatatableViewProvider implements DatatableViewProviderInterf
                 $view->getMetadata()->getIdentifier() !== $excludedIdentifier
                 && 0 === strcasecmp($view->getMetadata()->getName(), $name)
             ) {
-                throw new DatatableViewConflictException(sprintf('A datatable view named "%s" already exists in this scope.', $name));
+                throw new DatatableViewNameConflictException(sprintf('A datatable view named "%s" already exists in this scope.', $name));
             }
         }
     }

@@ -60,6 +60,7 @@ function createHtml(id = 'users-table') {
             data-${CONTROLLER_IDENTIFIER}-saved-view-success-message-value="Saved"
             data-${CONTROLLER_IDENTIFIER}-saved-view-error-message-value="Failed"
             data-${CONTROLLER_IDENTIFIER}-saved-view-conflict-message-value="Conflict"
+            data-${CONTROLLER_IDENTIFIER}-saved-view-name-conflict-message-value="Name taken"
         >
             <select
                 data-${CONTROLLER_IDENTIFIER}-target="savedViewSelect"
@@ -68,8 +69,15 @@ function createHtml(id = 'users-table') {
                 <option value="">Choose a view</option>
             </select>
             <input data-${CONTROLLER_IDENTIFIER}-target="savedViewName">
-            <button data-${CONTROLLER_IDENTIFIER}-target="savedViewAction" disabled></button>
+            ${['update', 'rename', 'set_default', 'delete'].map((operation) => `
+                <button
+                    data-${CONTROLLER_IDENTIFIER}-target="savedViewAction"
+                    data-${CONTROLLER_IDENTIFIER}-saved-view-operation="${operation}"
+                    disabled
+                ></button>
+            `).join('')}
             <span data-${CONTROLLER_IDENTIFIER}-target="savedViewStatus"></span>
+            <button data-${CONTROLLER_IDENTIFIER}-target="resetStateButton" hidden disabled></button>
             <input type="search" data-${CONTROLLER_IDENTIFIER}-target="searchInput">
             <select
                 name="filters[status]"
@@ -115,7 +123,7 @@ function fragmentResponse(rawUrl) {
     const url = new URL(rawUrl, window.location.origin);
 
     return jsonResponse({
-        header: '<tr><th>Email</th></tr>',
+        header: `<thead data-${CONTROLLER_IDENTIFIER}-target="header"><tr><th>Email</th></tr></thead>`,
         body: '<tr><td>Loaded</td></tr>',
         pagination: '',
         summary: 'Loaded',
@@ -212,7 +220,7 @@ describe('datatable_controller named saved views', () => {
         ]);
     });
 
-    it('keeps URL state above the named default view', async () => {
+    it('keeps URL state above the named default view, which a reset returns to', async () => {
         const url = new URL('/customers', window.location.origin);
         url.searchParams.set(STATE_PARAMETER, JSON.stringify(createState({ search: 'from-url' })));
         window.history.replaceState(null, '', url);
@@ -222,10 +230,133 @@ describe('datatable_controller named saved views', () => {
         document.body.innerHTML = createHtml();
         application = startApplication();
 
-        const { controller } = await getController(application);
+        const { controller, element } = await getController(application);
+        const resetButton = element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="resetStateButton"]`);
 
         expect(controller.searchValue).toBe('from-url');
-        expect(fetchMock.mock.calls.some(([rawUrl]) => new URL(rawUrl, window.location.origin).pathname.endsWith('/views/view-1'))).toBe(false);
+        expect(resetButton.hidden).toBe(false);
+
+        controller.resetState();
+        await flushPromises();
+
+        expect(controller.searchValue).toBe('alice');
+        expect(element.querySelector('[name="filters[status]"]').value).toBe('active');
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewSelect"]`).value).toBe('view-1');
+        expect(new URL(window.location.href).searchParams.has(STATE_PARAMETER)).toBe(false);
+        expect(resetButton.hidden).toBe(true);
+    });
+
+    it('opens on the state its page gives, not on the default view, when told so', async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        document.querySelector('#users-table').setAttribute(`data-${CONTROLLER_IDENTIFIER}-saved-views-apply-default-value`, 'false');
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        const select = element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewSelect"]`);
+
+        expect(controller.searchValue).toBe('');
+        expect(select.value).toBe('');
+        expect([...select.options].map((option) => option.value)).toEqual(['', 'view-1']);
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="resetStateButton"]`).hidden).toBe(true);
+    });
+
+    it('brings the state its page gives back when no view is chosen', async () => {
+        const fetchMock = createFetchMock();
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        const select = element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewSelect"]`);
+        select.value = '';
+        controller.loadSavedView({ preventDefault: vi.fn() });
+        await flushPromises();
+
+        const [lastRequestedUrl] = fetchMock.mock.calls.at(-1);
+        const lastFragmentUrl = new URL(lastRequestedUrl, window.location.origin);
+
+        expect(controller.searchValue).toBe('');
+        expect(element.querySelector('[name="filters[status]"]').value).toBe('');
+        expect(lastFragmentUrl.searchParams.has('search')).toBe(false);
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewName"]`).value).toBe('');
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="resetStateButton"]`).hidden).toBe(false);
+    });
+
+    it('offers only the actions a view allows: never changing a read-only view, nor making the default its default', async () => {
+        const views = [
+            { id: 'shared', name: 'Everyone', revision: '1', default: false, readOnly: true },
+            { id: 'view-1', name: 'Active customers', revision: '1', default: true },
+        ];
+        const fetchMock = vi.fn((rawUrl) => {
+            const url = new URL(rawUrl, window.location.origin);
+
+            if (url.pathname.endsWith('/views')) {
+                return Promise.resolve(jsonResponse({ version: 1, views }));
+            }
+
+            if (url.pathname.endsWith('/views/view-1')) {
+                return Promise.resolve(jsonResponse({ version: 1, view: createView() }));
+            }
+
+            return Promise.resolve(fragmentResponse(rawUrl));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        const disabledOperations = () => [...element.querySelectorAll(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewAction"]`)]
+            .filter((button) => button.disabled)
+            .map((button) => button.getAttribute(`data-${CONTROLLER_IDENTIFIER}-saved-view-operation`));
+
+        expect(disabledOperations()).toEqual(['set_default']);
+
+        controller.selectSavedView('shared');
+
+        expect(disabledOperations()).toEqual(['update', 'rename', 'delete']);
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewName"]`).value).toBe('');
+    });
+
+    it('tells a name another view holds apart from a view changed meanwhile', async () => {
+        const fetchMock = vi.fn((rawUrl, options = {}) => {
+            if (options.method === 'POST') {
+                return Promise.resolve(jsonResponse({ version: 1, error: { code: 'name_conflict', message: 'taken' } }, 409));
+            }
+
+            if (new URL(rawUrl, window.location.origin).pathname.endsWith('/views')) {
+                return Promise.resolve(jsonResponse({ version: 1, views: [] }));
+            }
+
+            return Promise.resolve(fragmentResponse(rawUrl));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+        element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewName"]`).value = 'Active customers';
+        controller.createSavedView({ preventDefault: vi.fn() });
+        await flushPromises();
+
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="savedViewStatus"]`).textContent).toBe('Name taken');
+    });
+
+    it('knows the datatable is on its default view whatever the form of the view state', async () => {
+        const view = createView({
+            state: createState({ filters: { status: 'active' }, visibleColumns: [], hiddenColumns: [] }),
+        });
+        const fetchMock = createFetchMock(view);
+        vi.stubGlobal('fetch', fetchMock);
+        document.body.innerHTML = createHtml();
+        application = startApplication();
+
+        const { controller, element } = await getController(application);
+
+        expect(controller.collectState().visibleColumns).toEqual(['email', 'status']);
+        expect(element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="resetStateButton"]`).hidden).toBe(true);
+        expect(new URL(window.location.href).searchParams.has(STATE_PARAMETER)).toBe(false);
     });
 
     it('loads a selected view and refreshes the datatable with its complete state', async () => {

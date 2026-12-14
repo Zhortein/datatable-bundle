@@ -6,6 +6,7 @@ namespace Zhortein\DatatableBundle\Tests\Unit\View;
 
 use PHPUnit\Framework\TestCase;
 use Zhortein\DatatableBundle\Exception\DatatableViewConflictException;
+use Zhortein\DatatableBundle\Exception\DatatableViewNameConflictException;
 use Zhortein\DatatableBundle\State\DatatableState;
 use Zhortein\DatatableBundle\View\DatatableViewScope;
 use Zhortein\DatatableBundle\View\DatatableViewState;
@@ -127,7 +128,7 @@ final class InMemoryDatatableViewProviderTest extends TestCase
         $state = DatatableViewState::create(DatatableState::create());
         $provider->create($scope, 'owner-1', 'My view', $state);
 
-        $this->expectException(DatatableViewConflictException::class);
+        $this->expectException(DatatableViewNameConflictException::class);
 
         $provider->create($scope, 'owner-1', 'my VIEW', $state);
     }

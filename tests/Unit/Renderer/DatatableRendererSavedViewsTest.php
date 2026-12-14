@@ -43,6 +43,7 @@ final class DatatableRendererSavedViewsTest extends TestCase
             'savedViewsScope' => 'admin_orders',
             'savedViewsLocale' => 'fr',
             'savedViewsIncludePage' => true,
+            'savedViewsApplyDefault' => false,
             'savedViewsUrl' => '/custom/views?existing=value#panel',
         ]);
 
@@ -66,6 +67,10 @@ final class DatatableRendererSavedViewsTest extends TestCase
         );
         self::assertStringContainsString(
             'data-zhortein--datatable-bundle--datatable-saved-views-include-page-value="true"',
+            $html,
+        );
+        self::assertStringContainsString(
+            'data-zhortein--datatable-bundle--datatable-saved-views-apply-default-value="false"',
             $html,
         );
         self::assertStringContainsString('zhortein-datatable__saved-views', $html);

@@ -71,6 +71,16 @@ final class UserFilterDefinitionTest extends TestCase
         );
     }
 
+    public function test_only_a_choice_or_enum_filter_takes_several_values(): void
+    {
+        self::assertTrue(new UserFilterDefinition('status', 'e.status', type: FilterType::Choice, multiple: true)->isMultiple());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The datatable filter "enabled" can take several values only as a choice or enum filter.');
+
+        new UserFilterDefinition('enabled', 'e.enabled', type: FilterType::Boolean, multiple: true);
+    }
+
     public function test_it_rejects_empty_field(): void
     {
         $this->expectException(\InvalidArgumentException::class);

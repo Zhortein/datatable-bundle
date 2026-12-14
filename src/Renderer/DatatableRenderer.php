@@ -652,6 +652,12 @@ final readonly class DatatableRenderer
             throw new \InvalidArgumentException('The datatable render option "savedViewsIncludePage" must be a boolean.');
         }
 
+        $applyDefault = $options['savedViewsApplyDefault'] ?? true;
+
+        if (!is_bool($applyDefault)) {
+            throw new \InvalidArgumentException('The datatable render option "savedViewsApplyDefault" must be a boolean.');
+        }
+
         /** @var string $instance */
         $instance = $options['instance'];
         $scope = DatatableViewScope::create(
@@ -682,6 +688,7 @@ final readonly class DatatableRenderer
             $parameters,
         );
         $options['savedViewsIncludePage'] = $includePage;
+        $options['savedViewsApplyDefault'] = $applyDefault;
         $options['savedViewsCsrfToken'] = $this->csrfTokenManager
             ->getToken(DatatableViewCsrfTokenIdGenerator::generate(
                 $definition->getName(),

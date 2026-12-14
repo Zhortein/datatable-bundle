@@ -19,6 +19,7 @@ function createDatatableHtml() {
             data-${CONTROLLER_IDENTIFIER}-status-muted-class-value="text-body-secondary"
             data-${CONTROLLER_IDENTIFIER}-search-builder-value="true"
         >
+            <span data-${CONTROLLER_IDENTIFIER}-target="activeAdvancedFilters" hidden></span>
             <div
                 data-${CONTROLLER_IDENTIFIER}-target="searchBuilder"
                 data-${CONTROLLER_IDENTIFIER}-operators-value='{"text":["eq","neq","contains"],"choice":["eq","neq","in"],"enum":["eq","neq","in"],"number":["eq","gt","between"],"boolean":["eq"]}'
@@ -557,6 +558,40 @@ describe('datatable_controller search builder interactions', () => {
         expect(url.searchParams.get('advancedFilters[conditions][1][logic]')).toBe('or');
         expect(url.searchParams.get('advancedFilters[conditions][1][conditions][0][field]')).toBe('enabled');
         expect(url.searchParams.get('advancedFilters[conditions][1][conditions][0][operator]')).toBe('eq');
+    });
+
+    it('shows how many conditions the search builder applies, those of its subgroups included', async () => {
+        const fetchMock = vi.fn(() => Promise.resolve(createJsonResponse()));
+        vi.stubGlobal('fetch', fetchMock);
+
+        document.body.innerHTML = createDatatableHtml();
+        application = startApplication();
+
+        const { element, controller } = await getController(application);
+        const badge = element.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="activeAdvancedFilters"]`);
+        const fill = (condition, field, operator, value) => {
+            const fieldSelect = condition.querySelector('select[data-action$="#onSearchBuilderFieldChange"]');
+            fieldSelect.value = field;
+            controller.onSearchBuilderFieldChange({ target: fieldSelect });
+            const operatorSelect = condition.querySelector('select[data-action$="#onSearchBuilderOperatorChange"]');
+            operatorSelect.value = operator;
+            controller.onSearchBuilderOperatorChange({ target: operatorSelect });
+            condition.querySelector('.zhortein-datatable__search-builder-value-container input').value = value;
+        };
+
+        expect(badge.hidden).toBe(true);
+
+        clickWithCurrentTarget(controller, 'addSearchBuilderCondition', getRootAddConditionButton(element));
+        fill(element.querySelector('.zhortein-datatable__search-builder-condition'), 'email', 'contains', 'alice');
+        clickWithCurrentTarget(controller, 'addSearchBuilderSubgroup', getRootAddSubgroupButton(element));
+        const subgroup = element.querySelector('.zhortein-datatable__search-builder-group--nested');
+        clickWithCurrentTarget(controller, 'addSearchBuilderCondition', subgroup.querySelector(':scope > button[data-action$="#addSearchBuilderCondition"]'));
+        fill(subgroup.querySelector('.zhortein-datatable__search-builder-condition'), 'email', 'eq', 'bob');
+        controller.refresh();
+        await flushPromises();
+
+        expect(badge.hidden).toBe(false);
+        expect(badge.textContent).toBe('2');
     });
 
     it('changes subgroup logic and triggers refresh', async () => {

@@ -292,6 +292,52 @@ describe('datatable_controller search, filters and page size interactions', () =
         expect(url.searchParams.has('filters[deleted]')).toBe(false);
     });
 
+    it('sends and collects every value of a multiple select and of checkboxes named as a list', async () => {
+        const fetchMock = vi.fn(() => Promise.resolve(createJsonResponse()));
+        vi.stubGlobal('fetch', fetchMock);
+
+        document.body.innerHTML = createDatatableHtml();
+
+        const statusFilter = document.createElement('select');
+        statusFilter.multiple = true;
+        statusFilter.name = 'filters[status][]';
+        statusFilter.setAttribute(`data-${CONTROLLER_IDENTIFIER}-filter-control`, 'true');
+        ['draft', 'sent', 'paid'].forEach((value) => statusFilter.append(new Option(value, value, false, value !== 'sent')));
+
+        const tagFilters = ['urgent', 'late', 'archived'].map((value) => {
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'filters[tags][]';
+            checkbox.value = value;
+            checkbox.checked = value !== 'archived';
+            checkbox.setAttribute(`data-${CONTROLLER_IDENTIFIER}-filter-control`, 'true');
+
+            return checkbox;
+        });
+
+        document.querySelector('#zhortein-datatable-users').append(statusFilter, ...tagFilters);
+
+        application = startApplication();
+
+        const { controller } = await getController(application);
+
+        vi.useFakeTimers();
+
+        controller.changeFilter();
+
+        vi.advanceTimersByTime(300);
+        vi.useRealTimers();
+
+        await flushPromises();
+
+        const url = getLastRequestedUrl(fetchMock);
+
+        expect(url.searchParams.getAll('filters[status][]')).toEqual(['draft', 'paid']);
+        expect(url.searchParams.getAll('filters[tags][]')).toEqual(['urgent', 'late']);
+        expect(controller.collectState().filters).toEqual({ status: ['draft', 'paid'], tags: ['urgent', 'late'] });
+        expect(document.querySelector(`[data-${CONTROLLER_IDENTIFIER}-target="activeFilters"]`).dataset.activeFilterCount).toBe('2');
+    });
+
     it('updates active filter state before refresh', async () => {
         const fetchMock = vi.fn(() => Promise.resolve(createJsonResponse()));
         vi.stubGlobal('fetch', fetchMock);

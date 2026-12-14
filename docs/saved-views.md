@@ -41,6 +41,7 @@ Available options:
 | `savedViewsScope` | `default` | Adds an application-defined scope |
 | `savedViewsLocale` | `und` | Adds a locale scope |
 | `savedViewsIncludePage` | `false` | Explicitly stores the current page |
+| `savedViewsApplyDefault` | `true` | Opens the datatable on the named default view, which a reset returns to |
 
 The signed browser-safe datatable context is fingerprinted automatically. Its
 values are not stored in view metadata. The resulting scope distinguishes:
@@ -79,6 +80,12 @@ URL state > named default view > Twig options > preferences > definition default
 A valid URL is therefore deterministic and never silently replaced by a user's
 default view. Selecting another named view performs a normal successful
 datatable refresh and writes the resulting canonical state to the page URL.
+
+`resetState` returns to the default view, a page opened with a URL state included, and the reset button hides while the datatable shows it, whatever form its state was stored in.
+
+A page whose Twig options carry the state a visitor asked for, such as the filters of a link, sets `savedViewsApplyDefault: false`: it opens on those options, which a reset returns to, and still offers its views.
+
+The empty choice of the view select, "No view", brings back the page's own state.
 
 ## Application integration
 
@@ -178,8 +185,19 @@ storage without changing the bundle.
 For rename, update, default and delete operations, compare
 `expectedRevision` with the stored opaque revision atomically. Throw:
 
-- `DatatableViewConflictException` for a stale revision or duplicate name;
+- `DatatableViewConflictException` for a stale revision;
+- `DatatableViewNameConflictException` for a name another view of the owner holds;
 - `DatatableViewNotFoundException` when the object no longer exists.
+
+### Share read-only views
+
+A provider may list, besides an owner's views, views it offers every owner. It marks them read-only:
+
+```php
+DatatableViewMetadata::create('shared-open', 'Open orders', '1', default: $isOwnersDefault, readOnly: true);
+```
+
+An owner may make a read-only view their default, which the provider then records. Renaming, updating or deleting it answers `403`, and the controls disable those actions.
 
 `InMemoryDatatableViewProvider` demonstrates the complete contract and is used
 by the tests. It is process-local, is not the default and must not be used as
@@ -226,9 +244,13 @@ fields and normalizes it to an empty object. Non-empty arrays remain invalid.
 List fields such as `visibleColumns` and `hiddenColumns` continue to use JSON
 arrays.
 
-A mutation conflict returns HTTP `409` and error code `conflict`. Missing views
-return `404`; denied operations return `403`; invalid state or input returns
-`400`. The UI keeps the current table state when a mutation fails.
+A mutation conflict returns HTTP `409` and error code `conflict`, or `name_conflict` for a name already taken. Missing views return `404`, denied operations `403`, and invalid state or input `400`. The UI keeps the current table state when a mutation fails.
+
+Each view, listed or loaded, carries `id`, `name`, `revision`, `default` and `readOnly`.
+
+## Theme controls
+
+A theme's action buttons name their operation in `data-zhortein--datatable-bundle--datatable-saved-view-operation` (`update`, `rename`, `set_default` or `delete`), so that the controller disables those the selected view does not allow. A button without it is enabled whenever a view is selected.
 
 ## Frontend events
 

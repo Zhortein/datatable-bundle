@@ -60,6 +60,7 @@ final readonly class DatatableViewManager
     ): DatatableView {
         $view = $this->requireView($scope, $ownerIdentifier, $viewIdentifier);
         $this->denyUnlessGranted(DatatableViewOperation::Rename, $scope, $ownerIdentifier, $view);
+        $this->denyIfReadOnly($view, DatatableViewOperation::Rename);
 
         return $this->provider->rename(
             $scope,
@@ -79,6 +80,7 @@ final readonly class DatatableViewManager
     ): DatatableView {
         $view = $this->requireView($scope, $ownerIdentifier, $viewIdentifier);
         $this->denyUnlessGranted(DatatableViewOperation::Update, $scope, $ownerIdentifier, $view);
+        $this->denyIfReadOnly($view, DatatableViewOperation::Update);
 
         return $this->provider->update(
             $scope,
@@ -114,6 +116,7 @@ final readonly class DatatableViewManager
     ): void {
         $view = $this->requireView($scope, $ownerIdentifier, $viewIdentifier);
         $this->denyUnlessGranted(DatatableViewOperation::Delete, $scope, $ownerIdentifier, $view);
+        $this->denyIfReadOnly($view, DatatableViewOperation::Delete);
         $this->provider->delete($scope, $ownerIdentifier, $viewIdentifier, $expectedRevision);
     }
 
@@ -145,5 +148,12 @@ final readonly class DatatableViewManager
         }
 
         throw new DatatableViewAccessDeniedException(sprintf('The datatable view operation "%s" is not allowed.', $operation->value));
+    }
+
+    private function denyIfReadOnly(DatatableView $view, DatatableViewOperation $operation): void
+    {
+        if ($view->getMetadata()->isReadOnly()) {
+            throw new DatatableViewAccessDeniedException(sprintf('The datatable view operation "%s" is not allowed on a read-only view.', $operation->value));
+        }
     }
 }
