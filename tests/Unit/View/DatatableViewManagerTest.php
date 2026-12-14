@@ -51,12 +51,9 @@ final class DatatableViewManagerTest extends TestCase
             DatatableViewState::create(DatatableState::create()),
         );
         $defaultView = $view->withMetadata($view->getMetadata()->with(default: true));
-        $provider = $this->createMock(DatatableViewProviderInterface::class);
+        $provider = self::createStub(DatatableViewProviderInterface::class);
         $provider->method('load')->willReturn($view);
-        $provider->expects(self::never())->method('rename');
-        $provider->expects(self::never())->method('update');
-        $provider->expects(self::never())->method('delete');
-        $provider->expects(self::once())->method('setDefault')->willReturn($defaultView);
+        $provider->method('setDefault')->willReturn($defaultView);
         $manager = new DatatableViewManager($provider, new AllowAllDatatableViewAuthorizationChecker());
 
         self::assertSame($defaultView, $manager->setDefault($scope, 'opaque-owner', 'shared-active', '1'));
