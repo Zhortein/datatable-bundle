@@ -26,15 +26,23 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
 
     private const string ISO_8601_DURATION = '%rP%yY%mM%dDT%hH%iM%sS';
 
+    /**
+     * The starts of a cell OWASP lists as dangerous, also after control characters or spaces a spreadsheet may skip.
+     *
+     * @see https://owasp.org/www-community/attacks/CSV_Injection
+     */
+    private const string FORMULA_START = '/^(?:[\t\r\n]|[\x00-\x20]*(?:[=+\-@]|＝|＋|－|＠))/';
+
     private ExportValueNormalizer $valueNormalizer;
 
     /**
+     * @param string      $escape   to leave empty, since an escape character lets a crafted text leave its cell
      * @param string|null $timezone the timezone a date and time is written in, its own one when null
      */
     public function __construct(
         private string $delimiter = ',',
         private string $enclosure = '"',
-        private string $escape = '\\',
+        private string $escape = '',
         private bool $withBom = false,
         private ExportableColumnResolver $columnResolver = new ExportableColumnResolver(),
         ?CellContextFactory $cellContextFactory = null,
@@ -268,13 +276,13 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
 
     private function toText(\DateInterval|\DateTimeInterface|bool|float|int|string|null $value, ColumnDefinition $column): string
     {
-        return $this->neutralizeFormula(match (true) {
+        return match (true) {
             null === $value => '',
             is_bool($value) => $value ? '1' : '0',
             $value instanceof \DateTimeInterface => $value->format(self::dateTimeFormat($column)),
             $value instanceof \DateInterval => $value->format(self::ISO_8601_DURATION),
             default => (string) $value,
-        });
+        };
     }
 
     /**
@@ -295,7 +303,7 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
     private function neutralizeFormula(string $value): string
     {
         // A number, whatever its sign, is never run as a formula.
-        if (is_numeric($value) || 1 !== preg_match('/^(?:[\t\r]|[\x00-\x20]*[=+\-@])/', $value)) {
+        if (is_numeric($value) || 1 !== preg_match(self::FORMULA_START, $value)) {
             return $value;
         }
 
@@ -308,7 +316,9 @@ final readonly class CsvExportWriter implements ExportWriterInterface, Streaming
      */
     private function writeRow(mixed $handle, array $values): void
     {
-        if (false === fputcsv($handle, $values, $this->delimiter, $this->enclosure, $this->escape)) {
+        $cells = array_map($this->neutralizeFormula(...), $values);
+
+        if (false === fputcsv($handle, $cells, $this->delimiter, $this->enclosure, $this->escape)) {
             throw new \RuntimeException('Unable to write CSV row.');
         }
     }

@@ -59,7 +59,7 @@ final class BundleConfigurationTest extends TestCase
         );
         self::assertSame(',', $container->getParameter('zhortein_datatable.export.csv.delimiter'));
         self::assertSame('"', $container->getParameter('zhortein_datatable.export.csv.enclosure'));
-        self::assertSame('\\', $container->getParameter('zhortein_datatable.export.csv.escape'));
+        self::assertSame('', $container->getParameter('zhortein_datatable.export.csv.escape'));
         self::assertFalse($container->getParameter('zhortein_datatable.export.csv.bom'));
         self::assertFalse($container->getParameter('zhortein_datatable.export.async.enabled'));
         self::assertSame(250000, $container->getParameter('zhortein_datatable.export.async.max_rows'));
