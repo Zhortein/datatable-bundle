@@ -49,7 +49,7 @@ $profiles = [
             'zhortein_datatable.bootstrap.table_responsive' => true,
             'zhortein_datatable.export.csv.delimiter' => ',',
             'zhortein_datatable.export.csv.enclosure' => '"',
-            'zhortein_datatable.export.csv.escape' => '\\',
+            'zhortein_datatable.export.csv.escape' => '',
             'zhortein_datatable.export.csv.bom' => false,
         ],
     ],

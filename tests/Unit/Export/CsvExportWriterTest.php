@@ -205,6 +205,53 @@ final class CsvExportWriterTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function formulaStarts(): iterable
+    {
+        yield 'line feed' => ["\nSUM(1)"];
+        yield 'full-width equals sign' => ['＝SUM(1)'];
+        yield 'full-width plus sign' => ['＋SUM(1)'];
+        yield 'full-width hyphen-minus' => ['－SUM(1)'];
+        yield 'full-width at sign' => ['＠SUM(1)'];
+        yield 'bytes that are not UTF-8' => ["=SUM(1)\xFF"];
+    }
+
+    #[DataProvider('formulaStarts')]
+    public function test_it_neutralizes_every_start_of_a_formula_in_a_cell_and_in_a_header(string $text): void
+    {
+        $definition = new DatatableDefinition('users');
+        $definition->addColumn('e.value', label: $text);
+
+        $response = new CsvExportWriter()->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(rows: [['e_value' => $text]], totalItems: 1),
+        );
+
+        self::assertSame(2, substr_count((string) $response->getContent(), "'".$text));
+    }
+
+    public function test_a_text_never_leaves_its_cell(): void
+    {
+        // PHP leaves the quote single after its default escape character, a backslash.
+        $text = 'Alice\",=1+1,"';
+        $definition = new DatatableDefinition('users');
+        $definition
+            ->addColumn('e.displayName', label: 'Name')
+            ->addColumn('e.email', label: 'Email')
+        ;
+
+        $response = new CsvExportWriter()->write(
+            request: new DatatableExportRequest('users'),
+            definition: $definition,
+            result: new DatatableResult(rows: [['e_displayName' => $text, 'e_email' => 'alice@example.test']], totalItems: 1),
+        );
+
+        self::assertSame("Name,Email\n\"Alice\\\"\",=1+1,\"\"\",alice@example.test\n", $response->getContent());
+    }
+
+    /**
      * @return iterable<string, array{mixed, string}>
      */
     public static function untypedValues(): iterable

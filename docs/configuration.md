@@ -38,7 +38,7 @@ zhortein_datatable:
         csv:
             delimiter: ','
             enclosure: '"'
-            escape: "\\"
+            escape: ''
             bom: false
         async:
             enabled: false
@@ -434,11 +434,13 @@ zhortein_datatable:
         csv:
             delimiter: ','
             enclosure: '"'
-            escape: "\\"
+            escape: ''
             bom: false
 ```
 
-For French/European spreadsheet workflows, a semicolon delimiter is often convenient.
+Set `delimiter` to the separator your users' spreadsheets expect, often a semicolon in French and other European locales. With another one, a text holding that separator spreads over several cells, and the rest of it may run as a formula. `bom: true` makes Excel read accented characters.
+
+Leave `escape` empty, as [PHP recommends](https://www.php.net/manual/en/function.fputcsv.php): an escape character lets a crafted text leave its cell.
 
 ## Runtime options
 

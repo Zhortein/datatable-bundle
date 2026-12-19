@@ -88,11 +88,13 @@ sanitizer.
 ## Export safety
 
 Synchronous and asynchronous exports enforce server-side row limits and
-authorization hooks. CSV text cells beginning with a tab, a carriage return or
-a spreadsheet formula marker (`=`, `+`, `-` or `@`, including after leading
-control/space characters) are prefixed with an apostrophe (CWE-1236). A number
-keeps its sign, including a decimal held as text. XLSX writes every text as a
-text cell, which a spreadsheet never runs as a formula.
+authorization hooks. CSV text cells, headers included, beginning with a tab, a
+carriage return, a line feed or a spreadsheet formula marker (`=`, `+`, `-` or
+`@`, full-width or not, including after leading control/space characters) are
+prefixed with an apostrophe (CWE-1236). A number keeps its sign, including a
+decimal held as text. The [CSV options](configuration.md#exportcsv) also matter:
+the wrong delimiter lets a text spread over several cells. XLSX writes every text
+as a text cell, which a spreadsheet never runs as a formula.
 
 Keep export limits aligned with the deployment timeout and database capacity.
 
