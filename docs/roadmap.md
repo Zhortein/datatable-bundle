@@ -1597,6 +1597,10 @@ Delivered in `2.7.0`:
 - choice filters taking several values;
 - the number of conditions the Search Builder applies, shown on its button.
 
+Delivered in `2.7.1`:
+
+- CSV exports that keep a crafted text in its cell and never run it as a formula.
+
 Main outcome:
 
 ```text

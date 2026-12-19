@@ -8,6 +8,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.7.1] - 2026-12-19
+
+### Security
+
+- Fixed CSV exports letting a crafted text leave its cell, where the rest of it could run as a formula (CWE-1236). `export.csv.escape` is now empty by default, as PHP recommends: remove it from your configuration if you set it. Quotes are then always doubled, as RFC 4180 asks.
+- CSV exports also neutralize the headers, and the texts starting with a line feed or a full-width `＝`, `＋`, `－` or `＠`.
+
 ## [2.7.0] - 2026-12-14
 
 ### Added
