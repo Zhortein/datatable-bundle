@@ -8,6 +8,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 _No unreleased changes have been collected yet._
 
+## [2.7.2] - 2026-12-25
+
+### Fixed
+
+- Fixed the bundle failing to boot in an application that has Doctrine in `vendor/` without registering DoctrineBundle. The `doctrine` provider is now registered with DoctrineBundle only.
+
 ## [2.7.1] - 2026-12-19
 
 ### Security

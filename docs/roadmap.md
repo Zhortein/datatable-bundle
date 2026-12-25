@@ -1601,6 +1601,10 @@ Delivered in `2.7.1`:
 
 - CSV exports that keep a crafted text in its cell and never run it as a formula.
 
+Delivered in `2.7.2`:
+
+- the bundle booting in an application that has Doctrine in `vendor/` without DoctrineBundle.
+
 Main outcome:
 
 ```text

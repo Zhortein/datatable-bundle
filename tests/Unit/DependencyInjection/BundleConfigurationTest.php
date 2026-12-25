@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zhortein\DatatableBundle\Tests\Unit\DependencyInjection;
 
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -416,6 +417,7 @@ final class BundleConfigurationTest extends TestCase
         $container->setParameter('kernel.environment', 'test');
         $container->setParameter('kernel.debug', true);
         $container->setParameter('kernel.project_dir', dirname(__DIR__, 3));
+        $container->setParameter('kernel.bundles', ['DoctrineBundle' => DoctrineBundle::class]);
 
         $extension->load([$config], $container);
 
