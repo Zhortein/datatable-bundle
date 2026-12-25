@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Doctrine\Persistence\ManagerRegistry;
 use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -116,7 +116,7 @@ use Zhortein\DatatableBundle\View\InMemoryDatatableViewProvider;
 use Zhortein\DatatableBundle\View\NullDatatableViewOwnerResolver;
 use Zhortein\DatatableBundle\View\NullDatatableViewProvider;
 
-return static function (ContainerConfigurator $container): void {
+return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services = $container->services()
         ->defaults()
         ->autowire()
@@ -269,7 +269,9 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$themes', tagged_iterator(ThemeRegistry::SERVICE_TAG))
     ;
 
-    if (interface_exists(ManagerRegistry::class)) {
+    // Doctrine may be in vendor/ for another package, without any manager registry to inject.
+    $bundles = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];
+    if (is_array($bundles) && isset($bundles['DoctrineBundle'])) {
         $services->set(DoctrineFieldTypeGuesser::class);
 
         $services->set(DoctrineCountExpressionFactory::class);

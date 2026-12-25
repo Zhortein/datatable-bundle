@@ -45,6 +45,8 @@ For Doctrine-backed datatables, also install Doctrine ORM and DoctrineBundle if 
 composer require doctrine/doctrine-bundle doctrine/orm
 ```
 
+The `doctrine` provider exists only when the application registers DoctrineBundle.
+
 ## 2. Register the bundle
 
 Check `config/bundles.php` and add the bundle when it is not already present:

@@ -1,0 +1,1 @@
+- Fixed the bundle failing to boot in an application that has Doctrine in `vendor/` without registering DoctrineBundle. The `doctrine` provider is now registered with DoctrineBundle only.
